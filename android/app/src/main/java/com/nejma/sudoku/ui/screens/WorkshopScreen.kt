@@ -109,7 +109,6 @@ fun WorkshopScreen(
     val context = LocalContext.current
     val colors = NejmaTheme.colors
     var showLicenses by remember { mutableStateOf(false) }
-    var showDominoesPlaceholderDialog by remember { mutableStateOf(false) }
     var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var showResetWarningDialog by remember { mutableStateOf(false) }
     var showResetTypeDialog by remember { mutableStateOf(false) }
@@ -577,9 +576,15 @@ fun WorkshopScreen(
                     )
                     HorizontalDivider(color = colors.borderSubtle)
 
-                    // "Also by me: Dominoes" placeholder row (icon image & link placeholders)
+                    // "Also by me: Dominoes" row
                     Surface(
-                        onClick = { showDominoesPlaceholderDialog = true },
+                        onClick = {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://github.com/Fouez-Mahrouk/Dominoes")
+                            )
+                            context.startActivity(intent)
+                        },
                         shape = RoundedCornerShape(14.dp),
                         color = colors.background,
                         border = BorderStroke(1.dp, colors.borderSubtle),
@@ -593,7 +598,6 @@ fun WorkshopScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            // Placeholder icon tile for future Dominoes app icon image
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = colors.tileEmpty,
@@ -696,26 +700,6 @@ fun WorkshopScreen(
                 }
             }
         }
-    }
-
-    if (showDominoesPlaceholderDialog) {
-        AlertDialog(
-            onDismissRequest = { showDominoesPlaceholderDialog = false },
-            containerColor = colors.card,
-            title = { Text(stringResource(R.string.about_dominoes_dialog_title), style = MaterialTheme.typography.titleLarge, color = colors.text) },
-            text = {
-                Text(
-                    stringResource(R.string.about_dominoes_dialog_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showDominoesPlaceholderDialog = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
-            }
-        )
     }
 
     if (pendingRestoreJson != null) {
@@ -1062,4 +1046,4 @@ private fun ImportExportDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
         }
     )
-}
+}   

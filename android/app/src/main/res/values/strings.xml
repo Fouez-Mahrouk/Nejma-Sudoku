@@ -320,7 +320,7 @@
     <string name="about_body">Nejma means star in Arabic. Inspired by Algerian Zellij mosaic.</string>
     <string name="about_author">Made by Fouez Mahrouk</string>
     <string name="about_dominoes_title">Also by me: Dominoes</string>
-    <string name="about_dominoes_subtitle">App icon &amp; store link placeholder</string>
+    <string name="about_dominoes_subtitle">Tap to open on GitHub</string>   
     <string name="about_dominoes_dialog_title">Dominoes</string>
     <string name="about_dominoes_dialog_body">Placeholder link for Dominoes by Fouez Mahrouk. Replace the placeholder icon image and store URL before publishing.</string>
     <string name="cd_open_dominoes">Open Dominoes placeholder</string>
