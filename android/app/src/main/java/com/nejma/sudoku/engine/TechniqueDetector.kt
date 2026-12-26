@@ -31,6 +31,24 @@ object TechniqueDetector {
         Technique.FORCING_CHAIN to 5
     )
 
+    /**
+     * Minimum amount of real work a newly generated Regular puzzle must ask for, on top of the
+     * level's technique rule. "Advanced" means every step that is not a single.
+     */
+    fun meetsHardness(analysis: BoardAnalysis, target: Difficulty): Boolean {
+        fun steps(tier: Int) = analysis.techniqueCounts.entries
+            .filter { REGULAR_TECHNIQUE_TIER[it.key] == tier }
+            .sumOf { it.value }
+        val advanced = steps(2) + steps(3) + steps(4) + steps(5)
+        return when (target) {
+            Difficulty.EASY -> advanced == 0 // the clue count is set by the generator
+            Difficulty.MEDIUM -> steps(2) >= 4
+            Difficulty.HARD -> steps(3) >= 1 && advanced >= 5
+            Difficulty.EXPERT -> steps(4) >= 2 && advanced >= 8
+            Difficulty.LEGENDARY -> steps(5) >= 6
+        }
+    }
+
     /** True iff [analysis] solved logically and satisfies the exact cumulative rule for [target]. */
     fun matchesCumulativeRule(analysis: BoardAnalysis, target: Difficulty): Boolean {
         if (!analysis.solvedLogically) return false

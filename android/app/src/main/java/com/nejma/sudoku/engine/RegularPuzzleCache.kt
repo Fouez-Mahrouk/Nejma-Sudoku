@@ -40,6 +40,9 @@ object RegularPuzzleCache {
         }
     }
 
+    /** Every ready puzzle, so the app can keep them across restarts. */
+    fun snapshot(): List<SudokuPuzzle> = synchronized(lock) { buckets.values.flatMap { it.toList() } }
+
     fun clear() = synchronized(lock) {
         buckets.values.forEach { it.clear() }
     }
@@ -48,7 +51,7 @@ object RegularPuzzleCache {
      * Generates and caches Regular puzzles on the caller's background coroutine until [difficulty]
      * holds [CACHE_PER_LEVEL] verified puzzles (or the coroutine is cancelled).
      */
-    suspend fun fillLevel(difficulty: Difficulty) {
+    suspend fun fillLevel(difficulty: Difficulty, onAdded: () -> Unit = {}) {
         while (count(difficulty) < CACHE_PER_LEVEL) {
             currentCoroutineContext().ensureActive()
             val seed = seedCounter.incrementAndGet() * 0x9E3779B97F4A7C15UL.toLong()
@@ -57,16 +60,16 @@ object RegularPuzzleCache {
                 targetDifficulty = difficulty,
                 maxAttempts = 12
             )
-            if (puzzle != null) {
-                putIfNeeded(puzzle)
+            if (puzzle != null && putIfNeeded(puzzle)) {
+                onAdded()
             }
         }
     }
 
     /** Fills all 5 levels in order from Gentle to Legendary. */
-    suspend fun fillAllLevels() {
+    suspend fun fillAllLevels(onAdded: () -> Unit = {}) {
         for (diff in Difficulty.entries) {
-            fillLevel(diff)
+            fillLevel(diff, onAdded)
         }
     }
 }

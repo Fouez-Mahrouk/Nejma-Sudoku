@@ -12,6 +12,7 @@ import com.nejma.sudoku.ui.theme.ThemeMode
 import com.nejma.sudoku.ui.theme.ThemePrizeId
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 /**
  * On-device JSON persistence store (Android equivalent of localStorage).
@@ -20,6 +21,40 @@ import org.json.JSONObject
 class NejmaStore(context: Context) {
     private val prefs = context.getSharedPreferences("nejma_storage_v1", Context.MODE_PRIVATE)
     private var historyCache: MutableList<GameHistoryEntry>? = null
+    /** Bumped on every history change so an older queued write can never overwrite a newer one. */
+    private var historyGeneration = 0L
+    private val historyWriter = Executors.newSingleThreadExecutor()
+
+    /** Keeps the first unreadable copy of a value, so a later save cannot destroy it for good. */
+    private fun keepDamagedCopy(key: String, raw: String) {
+        val copyKey = "${key}_damaged_copy"
+        if (prefs.getString(copyKey, null) == null) prefs.edit().putString(copyKey, raw).apply()
+    }
+
+    /**
+     * Writes history off the caller's thread; [flush] writes it before returning.
+     * Call only while holding the lock on this store.
+     */
+    private fun persistHistory(list: List<GameHistoryEntry>, flush: Boolean) {
+        val generation = ++historyGeneration
+        val snapshot = list.toList()
+        fun serialize(): String {
+            val arr = JSONArray()
+            snapshot.forEach { arr.put(serializeGameHistoryEntry(it)) }
+            return arr.toString()
+        }
+        if (flush) {
+            prefs.edit().putString(KEY_GAME_HISTORY, serialize()).commit()
+            return
+        }
+        historyWriter.execute {
+            if (synchronized(this) { generation != historyGeneration }) return@execute
+            val json = serialize()
+            synchronized(this) {
+                if (generation == historyGeneration) prefs.edit().putString(KEY_GAME_HISTORY, json).apply()
+            }
+        }
+    }
 
     fun loadSettings(): NejmaSettings {
         val raw = prefs.getString(KEY_SETTINGS, null) ?: return NejmaSettings()
@@ -88,7 +123,11 @@ class NejmaStore(context: Context) {
             val wallMap = mutableMapOf<String, WallTileEntry>()
             val wallObj = j.optJSONObject("wallTiles")
             wallObj?.keys()?.forEach { key ->
-                val e = wallObj.getJSONObject(key)
+                val e = wallObj.optJSONObject(key)
+                if (e == null) {
+                    keepDamagedCopy(KEY_PROFILE, raw)
+                    return@forEach
+                }
                 wallMap[key] = WallTileEntry(
                     dateKey = key,
                     mode = enumOrDefault(e.optString("mode"), GameMode.REGULAR),
@@ -118,8 +157,8 @@ class NejmaStore(context: Context) {
                 .mapNotNull { runCatching { TileStyleId.valueOf(it) }.getOrNull() }
                 .toSet() + TileStyleId.KHATAM
             val achievements = jsonArrayToSet(j.optJSONArray("unlockedAchievementIds"))
-            val bestReg = if (j.has("bestRegularSeconds") && !j.isNull("bestRegularSeconds")) j.getLong("bestRegularSeconds") else null
-            val bestKil = if (j.has("bestKillerSeconds") && !j.isNull("bestKillerSeconds")) j.getLong("bestKillerSeconds") else null
+            val bestReg = if (j.has("bestRegularSeconds") && !j.isNull("bestRegularSeconds")) j.optLong("bestRegularSeconds", 0L).takeIf { it > 0L } else null
+            val bestKil = if (j.has("bestKillerSeconds") && !j.isNull("bestKillerSeconds")) j.optLong("bestKillerSeconds", 0L).takeIf { it > 0L } else null
 
             val loadedPoints = j.optInt("points", 0)
             val loadedLifetime = if (j.has("lifetimePoints")) {
@@ -171,7 +210,10 @@ class NejmaStore(context: Context) {
                 bestKillerSeconds = bestKil,
                 revealedDailyDateKeys = jsonArrayToSet(j.optJSONArray("revealedDailyDateKeys"))
             )
-        }.getOrDefault(NejmaProfile())
+        }.getOrElse {
+            keepDamagedCopy(KEY_PROFILE, raw)
+            NejmaProfile()
+        }
     }
 
     fun saveProfile(p: NejmaProfile) {
@@ -258,6 +300,21 @@ class NejmaStore(context: Context) {
         prefs.edit().remove("${KEY_DAILY_PREFIX}$dateKey").apply()
     }
 
+    /** Pre-generated puzzles waiting to be played. The key changes whenever level rules change. */
+    fun saveReadyPuzzles(puzzles: List<SudokuPuzzle>) {
+        val arr = JSONArray()
+        puzzles.forEach { arr.put(serializePuzzle(it)) }
+        prefs.edit().putString("ready_puzzles_rules2", arr.toString()).apply()
+    }
+
+    fun loadReadyPuzzles(): List<SudokuPuzzle> {
+        val raw = prefs.getString("ready_puzzles_rules2", null) ?: return emptyList()
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            runCatching { deserializePuzzle(arr.getJSONObject(i)) }.getOrNull()
+        }
+    }
+
     fun saveDailyPuzzle(dateKey: String, puzzle: SudokuPuzzle) {
         prefs.edit().putString("${KEY_DAILY_PUZZLE_PREFIX}$dateKey", serializePuzzle(puzzle).toString()).apply()
     }
@@ -336,22 +393,29 @@ class NejmaStore(context: Context) {
 
     fun loadLibrary(): List<LibraryPuzzle> {
         val raw = prefs.getString(KEY_LIBRARY, null) ?: return emptyList()
-        return runCatching {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val obj = arr.getJSONObject(i)
-                val best = if (obj.has("bestTimeSeconds") && !obj.isNull("bestTimeSeconds")) {
-                    obj.getLong("bestTimeSeconds")
-                } else null
-                LibraryPuzzle(
-                    id = obj.getString("id"),
-                    name = obj.getString("name"),
-                    puzzle = deserializePuzzle(obj.getJSONObject("puzzle")),
-                    importedAtMillis = obj.optLong("importedAtMillis", System.currentTimeMillis()),
-                    bestTimeSeconds = best
-                )
-            }
-        }.getOrDefault(emptyList())
+        val arr = runCatching { JSONArray(raw) }.getOrNull()
+        if (arr == null) {
+            keepDamagedCopy(KEY_LIBRARY, raw)
+            return emptyList()
+        }
+        val items = (0 until arr.length()).mapNotNull { i ->
+            runCatching { deserializeLibraryPuzzle(arr.getJSONObject(i)) }.getOrNull()
+        }
+        if (items.size != arr.length()) keepDamagedCopy(KEY_LIBRARY, raw)
+        return items
+    }
+
+    private fun deserializeLibraryPuzzle(obj: JSONObject): LibraryPuzzle {
+        val best = if (obj.has("bestTimeSeconds") && !obj.isNull("bestTimeSeconds")) {
+            obj.getLong("bestTimeSeconds")
+        } else null
+        return LibraryPuzzle(
+            id = obj.getString("id"),
+            name = obj.getString("name"),
+            puzzle = deserializePuzzle(obj.getJSONObject("puzzle")),
+            importedAtMillis = obj.optLong("importedAtMillis", System.currentTimeMillis()),
+            bestTimeSeconds = best
+        )
     }
 
     fun loadGameHistory(): List<GameHistoryEntry> {
@@ -361,12 +425,14 @@ class NejmaStore(context: Context) {
             val parsed = if (raw == null) {
                 mutableListOf()
             } else {
-                runCatching {
-                    val arr = JSONArray(raw)
+                val arr = runCatching { JSONArray(raw) }.getOrNull()
+                val entries = if (arr == null) mutableListOf() else {
                     (0 until arr.length()).mapNotNull { i ->
                         runCatching { deserializeGameHistoryEntry(arr.getJSONObject(i)) }.getOrNull()
                     }.toMutableList()
-                }.getOrDefault(mutableListOf())
+                }
+                if (arr == null || entries.size != arr.length()) keepDamagedCopy(KEY_GAME_HISTORY, raw)
+                entries
             }
             historyCache = parsed
             return parsed.toList()
@@ -377,16 +443,13 @@ class NejmaStore(context: Context) {
         synchronized(this) {
             val copy = entries.toMutableList()
             historyCache = copy
-            val arr = JSONArray()
-            copy.forEach { arr.put(serializeGameHistoryEntry(it)) }
-            val editor = prefs.edit().putString(KEY_GAME_HISTORY, arr.toString())
-            if (flush) editor.commit() else editor.apply()
+            persistHistory(copy, flush)
         }
     }
 
     fun upsertGameHistory(entry: GameHistoryEntry, flush: Boolean = false) {
         synchronized(this) {
-            val list = historyCache ?: loadGameHistory().toMutableList()
+            val list = historyCache ?: loadGameHistory().toMutableList().also { historyCache = it }
             val idx = list.indexOfFirst { it.id == entry.id }
             val merged = if (idx != -1) {
                 val prev = list.removeAt(idx)
@@ -402,10 +465,7 @@ class NejmaStore(context: Context) {
             }
             list.add(0, merged)
             historyCache = list
-            val arr = JSONArray()
-            list.forEach { arr.put(serializeGameHistoryEntry(it)) }
-            val editor = prefs.edit().putString(KEY_GAME_HISTORY, arr.toString())
-            if (flush) editor.commit() else editor.apply()
+            persistHistory(list, flush)
         }
     }
 
@@ -490,12 +550,8 @@ class NejmaStore(context: Context) {
             }
 
             historyCache = list
-            val arr = JSONArray()
-            list.forEach { arr.put(serializeGameHistoryEntry(it)) }
-            prefs.edit()
-                .putString(KEY_GAME_HISTORY, arr.toString())
-                .putBoolean(KEY_HISTORY_MIGRATED_V1, true)
-                .apply()
+            persistHistory(list, flush = true)
+            prefs.edit().putBoolean(KEY_HISTORY_MIGRATED_V1, true).apply()
             return list.toList()
         }
     }
@@ -641,18 +697,25 @@ class NejmaStore(context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("backupVersion", 2)
+        root.put("backupVersion", 3)
         val settingsRaw = prefs.getString(KEY_SETTINGS, null)
         val profileRaw = prefs.getString(KEY_PROFILE, null)
         val libraryRaw = prefs.getString(KEY_LIBRARY, null)
         val resultsRaw = prefs.getString(KEY_GAME_RESULTS, null)
-        val historyRaw = prefs.getString(KEY_GAME_HISTORY, null)
+        // History comes from memory: its latest write may still be queued.
+        val history = JSONArray()
+        loadGameHistory().forEach { history.put(serializeGameHistoryEntry(it)) }
+        val daily = JSONObject()
+        prefs.all.forEach { (key, value) ->
+            if (isDailyKey(key) && value is String) daily.put(key, value)
+        }
+        root.put("daily", daily)
         root.put("settings", if (settingsRaw != null) JSONObject(settingsRaw) else JSONObject())
         root.put("profile", if (profileRaw != null) JSONObject(profileRaw) else JSONObject())
         root.put("library", if (libraryRaw != null) JSONArray(libraryRaw) else JSONArray())
         root.put("gameResults", if (resultsRaw != null) JSONArray(resultsRaw) else JSONArray())
-        root.put("gameHistory", if (historyRaw != null) JSONArray(historyRaw) else JSONArray())
-        return root.toString(2)
+        root.put("gameHistory", history)
+        return root.toString()
     }
 
     fun restoreBackupJson(raw: String): Boolean {
@@ -660,6 +723,7 @@ class NejmaStore(context: Context) {
             val root = JSONObject(raw)
             val hasCore = root.has("settings") || root.has("profile") || root.has("library")
             if (!hasCore) return false
+            validateBackup(root)
             val editor = prefs.edit()
             editor.remove(KEY_ACTIVE_GAME)
             if (root.has("settings")) {
@@ -686,18 +750,54 @@ class NejmaStore(context: Context) {
                 editor.remove(KEY_GAME_HISTORY)
                 editor.putBoolean(KEY_HISTORY_MIGRATED_V1, false)
             }
-            editor.putBoolean(KEY_IMPORTS_REGRADED_V1, false)
-            val ok = editor.commit()
-            if (ok) {
-                synchronized(this) { historyCache = null }
+            val daily = root.optJSONObject("daily")
+            if (daily != null) {
+                prefs.all.keys.filter { isDailyKey(it) }.forEach { editor.remove(it) }
+                daily.keys().forEach { key ->
+                    if (isDailyKey(key)) editor.putString(key, daily.getString(key))
+                }
             }
-            ok
+            editor.putBoolean(KEY_IMPORTS_REGRADED_V1, false)
+            synchronized(this) {
+                historyGeneration++
+                val ok = editor.commit()
+                if (ok) historyCache = null
+                ok
+            }
         }.getOrDefault(false)
     }
 
+    /** Throws if any entry is unreadable, so a damaged backup never replaces good data. */
+    private fun validateBackup(root: JSONObject) {
+        if (root.has("library")) {
+            val arr = root.getJSONArray("library")
+            for (i in 0 until arr.length()) deserializeLibraryPuzzle(arr.getJSONObject(i))
+        }
+        if (root.has("gameHistory")) {
+            val arr = root.getJSONArray("gameHistory")
+            for (i in 0 until arr.length()) deserializeGameHistoryEntry(arr.getJSONObject(i))
+        }
+        if (root.has("profile")) {
+            val wall = root.getJSONObject("profile").optJSONObject("wallTiles")
+            wall?.keys()?.forEach { wall.getJSONObject(it) }
+        }
+        val daily = root.optJSONObject("daily")
+        daily?.keys()?.forEach { key ->
+            val entry = JSONObject(daily.getString(key))
+            if (key.startsWith(KEY_DAILY_PUZZLE_PREFIX)) deserializePuzzle(entry)
+            else if (key.startsWith(KEY_DAILY_PREFIX)) deserializeSavedGame(entry)
+        }
+    }
+
+    private fun isDailyKey(key: String): Boolean =
+        key.startsWith(KEY_DAILY_PREFIX) || key.startsWith(KEY_DAILY_PUZZLE_PREFIX)
+
     fun resetAll() {
-        synchronized(this) { historyCache = null }
-        prefs.edit().clear().commit()
+        synchronized(this) {
+            historyGeneration++
+            historyCache = null
+            prefs.edit().clear().commit()
+        }
     }
 
     private fun jsonArrayToSet(arr: JSONArray?): Set<String> {

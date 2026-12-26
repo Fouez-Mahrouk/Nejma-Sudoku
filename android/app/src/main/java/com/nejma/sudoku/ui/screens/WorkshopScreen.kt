@@ -1,5 +1,7 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.data.MAX_BACKUP_CHARS
+import com.nejma.sudoku.data.readTextBounded
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -131,7 +133,7 @@ fun WorkshopScreen(
     ) { uri ->
         if (uri != null) {
             val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                context.contentResolver.openInputStream(uri)?.use { it.readTextBounded(MAX_BACKUP_CHARS) }
             }.getOrNull()
             if (text != null) {
                 pendingRestoreJson = text
@@ -367,64 +369,6 @@ fun WorkshopScreen(
                     tag = "allow_hints_switch",
                     onCheckedChange = { v -> onUpdateSettings { it.copy(allowHints = v) } }
                 )
-            }
-
-            // Surprise me includes card
-            SettingsSectionCard(title = stringResource(R.string.section_surprise_includes)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.surprise_modes_label), style = MaterialTheme.typography.labelLarge, color = colors.text)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        GameMode.entries.forEach { mode ->
-                            val active = mode in settings.surpriseModes
-                            FilterChip(
-                                selected = active,
-                                onClick = {
-                                    onUpdateSettings { s ->
-                                        val next = if (mode in s.surpriseModes) {
-                                            if (s.surpriseModes.size > 1) s.surpriseModes - mode else s.surpriseModes
-                                        } else {
-                                            s.surpriseModes + mode
-                                        }
-                                        s.copy(surpriseModes = next)
-                                    }
-                                },
-                                label = {
-                                    Text(stringResource(if (mode == GameMode.KILLER) R.string.mode_killer else R.string.mode_regular))
-                                },
-                                modifier = Modifier.testTag("surprise_mode_${mode.name}")
-                            )
-                        }
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.surprise_levels_label), style = MaterialTheme.typography.labelLarge, color = colors.text)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Difficulty.entries.forEach { diff ->
-                            val active = diff in settings.surpriseLevels
-                            FilterChip(
-                                selected = active,
-                                onClick = {
-                                    onUpdateSettings { s ->
-                                        val next = if (diff in s.surpriseLevels) {
-                                            if (s.surpriseLevels.size > 1) s.surpriseLevels - diff else s.surpriseLevels
-                                        } else {
-                                            s.surpriseLevels + diff
-                                        }
-                                        s.copy(surpriseLevels = next)
-                                    }
-                                },
-                                label = { Text(diff.displayName) },
-                                modifier = Modifier.testTag("surprise_diff_${diff.name}")
-                            )
-                        }
-                    }
-                }
             }
 
             // Import / Export card

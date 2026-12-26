@@ -85,8 +85,9 @@ internal object AcademyFoundationsData {
                 0 to 5, 1 to 3, 2 to 4, 3 to 6, 4 to 7, 5 to 8,
                 9 to 6, 10 to 7, 11 to 2,
                 18 to 1, 19 to 9, 20 to 8,
-                26 to 1, 35 to 9, 44 to 4,
-                53 to 2, 62 to 7
+                35 to 1, 44 to 9, 53 to 4, 62 to 7,
+                // exercise cell R5C5: its row and column leave only 2
+                36 to 3, 37 to 5, 39 to 1, 58 to 4, 67 to 6, 76 to 8
             ),
             steps = listOf(
                 LessonStep(
@@ -94,23 +95,23 @@ internal object AcademyFoundationsData {
                     title = "Cross-check all three houses",
                     body = "A Naked Single happens when a cell sees 8 different digits across its row, column, and box, leaving just 1 valid digit.",
                     highlightCells = listOf(8),
-                    secondaryCells = listOf(0, 1, 2, 3, 4, 5, 26, 35)
+                    secondaryCells = listOf(0, 1, 2, 3, 4, 5, 35, 44, 53)
                 ),
                 LessonStep(
                     kind = LessonStepKind.WATCH,
                     title = "Only one survivor remains",
                     body = "R1C9 sees 3, 4, 5, 6, 7, 8 in Row 1 and 1, 9, 4 in Column 9 — leaving only a single valid candidate: 2.",
                     highlightCells = listOf(8),
-                    secondaryCells = listOf(0, 1, 2, 3, 4, 5, 26, 35, 44),
+                    secondaryCells = listOf(0, 1, 2, 3, 4, 5, 35, 44, 53),
                     candidateBadges = mapOf(8 to listOf(2)),
                     placedDigits = mapOf(8 to 2)
                 ),
                 LessonStep(
                     kind = LessonStepKind.TRY,
                     title = "Find the survivor",
-                    body = "Check Row 1, Column 8, and Box 3. Tap the highlighted target and choose its lone candidate.",
-                    highlightCells = listOf(7),
-                    secondaryCells = listOf(0, 1, 2, 3, 4, 5)
+                    body = "Check Row 5 and Column 5. Tap the highlighted target and choose its lone candidate.",
+                    highlightCells = listOf(40),
+                    secondaryCells = listOf(4, 36, 37, 39, 44, 58, 67, 76)
                 ),
                 LessonStep(
                     kind = LessonStepKind.QUIZ,
@@ -120,12 +121,12 @@ internal object AcademyFoundationsData {
                 )
             ),
             tryTask = LessonTryTask(
-                prompt = "R1C8 already sees 1, 3, 4, 5, 6, 7, 8, and 9 across its peers. Place the survivor.",
-                targetCells = setOf(7),
+                prompt = "R5C5 already sees 1, 3, 4, 5, 6, 7, 8, and 9 across its peers. Place the survivor.",
+                targetCells = setOf(40),
                 targetDigit = 2,
                 candidateChoices = listOf(2, 3, 6, 9),
-                hintText = "Only one digit from 1–9 isn't blocked by Row 1 or Column 8.",
-                successText = "Clean deduction — 2 is the only candidate left for R1C8."
+                hintText = "Only one digit from 1–9 isn't blocked by Row 5 or Column 5.",
+                successText = "Clean deduction — 2 is the only candidate left for R5C5."
             ),
             quiz = LessonQuizQuestion(
                 prompt = "What makes a Naked Single different from a Full House?",
@@ -149,7 +150,7 @@ internal object AcademyFoundationsData {
             techniqueTag = "Single",
             rewardPoints = 50,
             baseGrid = mapOf(
-                10 to 7, 25 to 7, 45 to 7,
+                13 to 7, 25 to 7, 45 to 7,
                 0 to 1, 2 to 4, 9 to 6, 11 to 2, 18 to 3, 19 to 9
             ),
             steps = listOf(
@@ -157,8 +158,8 @@ internal object AcademyFoundationsData {
                     kind = LessonStepKind.EXPLAIN,
                     title = "Sweep with one digit",
                     body = "Even if a cell holds many pencil marks, a digit is a Hidden Single if it can only fit in ONE square of a row, column, or box.",
-                    highlightCells = listOf(10, 25),
-                    secondaryCells = listOf(9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26)
+                    highlightCells = listOf(13, 25),
+                    secondaryCells = listOf(9, 11, 12, 10, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26)
                 ),
                 LessonStep(
                     kind = LessonStepKind.WATCH,
@@ -166,7 +167,7 @@ internal object AcademyFoundationsData {
                     body = "Rows 2 and 3 already have 7s, and R1C1 & R1C3 are filled. Only R1C2 remains for 7 in Box 1.",
                     highlightCells = listOf(1),
                     secondaryCells = listOf(0, 2, 9, 10, 11, 18, 19, 20),
-                    arrows = listOf(HintArrow(10, 14), HintArrow(25, 22)),
+                    arrows = listOf(HintArrow(13, 10), HintArrow(25, 20)),
                     placedDigits = mapOf(1 to 7)
                 ),
                 LessonStep(

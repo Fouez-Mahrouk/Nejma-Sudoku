@@ -71,7 +71,7 @@
     <string name="quick_regular_subtitle">Pure 9×9 logic</string>
     <string name="quick_killer_subtitle">Dashed sum cages</string>
     <string name="surprise_me_title">Surprise me</string>
-    <string name="surprise_me_subtitle">Random &amp; filters</string>
+    <string name="surprise_me_subtitle">Random puzzle</string>
     <string name="my_puzzles_title">My Puzzles</string>
     <string name="my_puzzles_count">%1$d imported</string>
     <string name="stat_points">Points</string>
@@ -126,7 +126,7 @@
     <string name="killer_cage_banner">Cage %1$d (%2$d cells) · %3$d combos</string>
     <string name="cd_open_cage_combos">Open cage combinations</string>
     <string name="cage_summary_title">Cage %1$d · %2$d cells</string>
-    <string name="hint_gentle_nudge">Gentle Nudge</string>
+    <string name="hint_gentle_nudge">First Clue</string>
     <string name="hint_tab_area">1. Area</string>
     <string name="hint_tab_technique">2. Technique</string>
     <string name="hint_tab_full_step">3. Full Step</string>
@@ -165,9 +165,9 @@
     <string name="academy_learned_label">Learned: %1$d</string>
     <string name="academy_practiced_label">Practiced: %1$d</string>
     <string name="academy_mastered_label">Mastered: %1$d</string>
-    <string name="reset_whole_route">Reset whole route</string>
-    <string name="reset_route_dialog_title">Reset whole route?</string>
-    <string name="reset_route_dialog_body">This resets every lesson\'s Learned, Practiced, and Mastered progress across all 5 sections and the Killer track. Your earned points and Wall tiles stay safe.</string>
+    <string name="reset_whole_route">Reset Regular route</string>
+    <string name="reset_route_dialog_title">Reset Regular route?</string>
+    <string name="reset_route_dialog_body">This resets every Regular lesson\'s Learned, Practiced, and Mastered progress. Your Killer lessons, earned points, and Wall tiles stay safe.</string>
     <string name="killer_track_header">Killer</string>
     <string name="reset_killer_path">Reset Killer path</string>
     <string name="reset_killer_dialog_title">Reset Killer path?</string>

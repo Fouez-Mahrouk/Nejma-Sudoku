@@ -1,5 +1,6 @@
 package com.nejma.sudoku.viewmodel
 
+import com.nejma.sudoku.data.readTextBounded
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -117,6 +118,24 @@ data class NejmaUiState(
     val undoDeleteEvent: UndoDeleteLibraryEvent? = null,
     val wallDateKeys: List<String> = emptyList()
 ) {
+    /** The stored streak only counts while the last daily solved is today's or yesterday's. */
+    val displayStreak: Int
+        get() {
+            val last = profile.lastDailyDateKey ?: return 0
+            val parts = todayDateKey.split("-").mapNotNull { it.toIntOrNull() }
+            if (parts.size != 3) return profile.currentStreak
+            val yesterday = Calendar.getInstance().apply {
+                set(parts[0], parts[1] - 1, parts[2], 12, 0, 0)
+                add(Calendar.DAY_OF_MONTH, -1)
+            }
+            val yesterdayKey = SeededRandom.dateKey(
+                yesterday.get(Calendar.YEAR),
+                yesterday.get(Calendar.MONTH) + 1,
+                yesterday.get(Calendar.DAY_OF_MONTH)
+            )
+            return if (last == todayDateKey || last == yesterdayKey) profile.currentStreak else 0
+        }
+
     val reducedMotion: Boolean get() = systemReducedMotion || settings.reducedMotionOverride
 }
 
@@ -130,6 +149,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     private val undoStack = ArrayDeque<MoveSnapshot>()
     private val redoStack = ArrayDeque<MoveSnapshot>()
     private var timerJob: Job? = null
+    private var isInBackground = false
     private var cacheFillJob: Job? = null
     private var rippleSeq = 0L
     private var undoDeleteSeq = 0L
@@ -178,6 +198,13 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         loadTodayDaily(y, m, d, todayKey)
+        viewModelScope.launch {
+            while (true) {
+                delay(30_000L)
+                if (!isInBackground) refreshToday()
+            }
+        }
+        store.loadReadyPuzzles().forEach { RegularPuzzleCache.putIfNeeded(it) }
         warmRegularPuzzleCache()
         regradeExistingImportsOnce()
     }
@@ -285,13 +312,15 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun saveReadyPuzzles() = store.saveReadyPuzzles(RegularPuzzleCache.snapshot())
+
     private fun warmRegularPuzzleCache(priority: Difficulty? = null) {
         cacheFillJob?.cancel()
         cacheFillJob = viewModelScope.launch(Dispatchers.Default) {
             if (priority != null) {
-                RegularPuzzleCache.fillLevel(priority)
+                RegularPuzzleCache.fillLevel(priority, ::saveReadyPuzzles)
             }
-            RegularPuzzleCache.fillAllLevels()
+            RegularPuzzleCache.fillAllLevels(::saveReadyPuzzles)
         }
     }
 
@@ -355,6 +384,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 loadOrGenerateDailyPuzzle(year, month, day, isLate = false)
             }
             _uiState.update {
+                if (it.todayDateKey != dateKey) return@update it
                 val solved = dateKey in it.profile.wallTiles
                 val revealed = !solved && dateKey in it.profile.revealedDailyDateKeys
                 it.copy(
@@ -456,7 +486,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
         val difficulty = Difficulty.entries[rng.nextInt(Difficulty.entries.size)]
         if (mode == GameMode.REGULAR) {
-            val cached = RegularPuzzleCache.takeOrNull(difficulty)
+            val cached = RegularPuzzleCache.takeOrNull(difficulty)?.also { saveReadyPuzzles() }
             if (cached != null && surpriseCandidateKey(cached) != lastKey) {
                 store.saveLastSurpriseKey(surpriseCandidateKey(cached))
                 warmRegularPuzzleCache(priority = difficulty)
@@ -577,7 +607,10 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playLibraryPuzzle(item: LibraryPuzzle) {
         _uiState.update { it.copy(showMyPuzzles = false) }
-        openNewPuzzle(item.puzzle)
+        val unfinished = store.loadGameHistory()
+            .filter { it.puzzle.id == item.puzzle.id && it.status == GameStatus.IN_PROGRESS }
+            .maxByOrNull { it.lastPlayedAtMillis }
+        if (unfinished != null) openHistoryEntry(unfinished) else openNewPuzzle(item.puzzle)
     }
 
     fun resetLibraryPuzzle(item: LibraryPuzzle) {
@@ -651,9 +684,16 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         val removed = list[idx]
         val next = list.toMutableList().apply { removeAt(idx) }
         store.saveLibrary(next)
+        // A never-played record would keep offering the deleted puzzle in Surprise me.
+        store.saveGameHistory(
+            store.loadGameHistory().filterNot {
+                it.id == id && it.status == GameStatus.UNSOLVED && !it.solvedBefore
+            }
+        )
         _uiState.update {
             it.copy(
                 myPuzzles = next,
+                gameHistory = store.loadGameHistory(),
                 undoDeleteEvent = UndoDeleteLibraryEvent(++undoDeleteSeq, removed, idx)
             )
         }
@@ -786,7 +826,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startQuickGame(mode: GameMode, difficulty: Difficulty) {
         if (mode == GameMode.REGULAR) {
-            val cached = RegularPuzzleCache.takeOrNull(difficulty)
+            val cached = RegularPuzzleCache.takeOrNull(difficulty)?.also { saveReadyPuzzles() }
             if (cached != null) {
                 _uiState.update { it.copy(showQuickStartDialog = null) }
                 warmRegularPuzzleCache(priority = difficulty)
@@ -818,7 +858,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         if (saved != null) {
             openSavedGame(saved)
         } else if (_uiState.value.todayDailyCompleted) {
-            startQuickGame(_uiState.value.todayDailyMode, _uiState.value.todayDailyDifficulty)
+            openDailyCalendarDate(_uiState.value.todayDateKey)
         } else {
             startDailyToday()
         }
@@ -841,6 +881,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onAppBackgrounded() {
+        isInBackground = true
         val st = _uiState.value
         val active = st.activeGame ?: return
         if (active.isFinished || st.winSummary != null) return
@@ -851,6 +892,34 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     fun openSettingsFromGame() {
         exitGameScreen()
         _uiState.update { it.copy(activeTab = AppTab.WORKSHOP) }
+    }
+
+    fun onAppForegrounded(now: Calendar = Calendar.getInstance()) {
+        isInBackground = false
+        refreshToday(now)
+    }
+
+    /** Moves the home screen to the new day when the date changes while the app stays in memory. */
+    fun refreshToday(now: Calendar = Calendar.getInstance()) {
+        val y = now.get(Calendar.YEAR)
+        val m = now.get(Calendar.MONTH) + 1
+        val d = now.get(Calendar.DAY_OF_MONTH)
+        val key = SeededRandom.dateKey(y, m, d)
+        if (key == _uiState.value.todayDateKey) return
+        val (mode, difficulty) = PuzzleGenerator.dailyPairForDate(y, m, d)
+        _uiState.update {
+            it.copy(
+                todayDateKey = key,
+                todayDailyMode = mode,
+                todayDailyDifficulty = difficulty,
+                todayDailyPuzzle = null,
+                todayDailyProgress = 0f,
+                todayDailyCompleted = false,
+                todayDailyRevealed = key in it.profile.revealedDailyDateKeys && key !in it.profile.wallTiles,
+                wallDateKeys = buildRecentWallDates(30)
+            )
+        }
+        loadTodayDaily(y, m, d, key)
     }
 
     fun togglePause() {
@@ -892,7 +961,14 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             g.puzzle
         }
+        val hintsAlreadyTaken = if (g.isFinished) 0 else g.hintsUsed
         openNewPuzzle(restartPuzzle)
+        if (hintsAlreadyTaken > 0) {
+            val fresh = _uiState.value.activeGame ?: return
+            val carried = fresh.copy(hintsUsed = hintsAlreadyTaken)
+            _uiState.update { it.copy(activeGame = carried) }
+            persistGameSnapshot(carried, completed = false, historyStatus = GameStatus.IN_PROGRESS)
+        }
     }
 
     private fun allocateHistoryId(puzzleId: String, nowMillis: Long): String {
@@ -975,7 +1051,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 delay(1000L)
                 _uiState.update { st ->
                     val g = st.activeGame ?: return@update st
-                    if (st.winSummary != null || g.isPaused || g.isFinished || isOutOfMistakes(st, g)) return@update st
+                    if (isInBackground || st.winSummary != null || g.isPaused || g.isFinished || isOutOfMistakes(st, g)) return@update st
                     val updated = g.copy(elapsedSeconds = g.elapsedSeconds + 1L)
                     st.copy(activeGame = updated)
                 }
@@ -1526,10 +1602,12 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
                 val alreadySolvedBefore = alreadyInWall ||
                     finishedGame.solvedBefore ||
-                    store.loadGameResults().any { it.puzzleId == p.id && it.outcome == GameOutcome.SOLVED } ||
+                    store.loadGameResults().any { it.puzzleId == p.id } ||
                     store.loadGameHistory().any {
                         it.id != finishedGame.historyId &&
-                            (it.status == GameStatus.SOLVED || it.solvedBefore) &&
+                            (it.status == GameStatus.SOLVED || it.solvedBefore ||
+                                // FINISHED with a full correct board means Solve revealed it
+                                (it.status == GameStatus.FINISHED && SudokuSolver.isSolved(it.values, it.puzzle.cages))) &&
                             it.puzzle.mode == p.mode &&
                             it.puzzle.givens.contentEquals(p.givens)
                     }
@@ -1813,16 +1891,18 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetWholeAcademyRoute() {
         val st = _uiState.value
+        // Regular lessons only: the Killer track has its own reset.
+        val killerIds = AcademyLessons.KILLER_TRACK.map { it.id }.toSet()
         val prof = st.profile.copy(
-            lessonStates = emptyMap(),
-            completedLessonIds = emptySet()
+            lessonStates = st.profile.lessonStates.filterKeys { it in killerIds },
+            completedLessonIds = st.profile.completedLessonIds.intersect(killerIds)
         )
         store.saveProfile(prof)
         _uiState.update {
             it.copy(
                 profile = prof,
                 activeLesson = null,
-                statusBanner = "Academy route reset"
+                statusBanner = "Regular route reset"
             )
         }
     }
@@ -2009,7 +2089,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                     val stream = cr.openInputStream(uri)
                         ?: throw IllegalStateException("Could not open the selected file.")
                     stream.use { input ->
-                        input.bufferedReader(Charsets.UTF_8).readText()
+                        input.readTextBounded()
                     }
                 }
             }
@@ -2045,15 +2125,11 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             }
             val result = try {
                 withContext(Dispatchers.Default) {
+                    // Only what is still in My Puzzles counts, so a deleted puzzle can be imported again.
                     val existingKeys = buildSet {
                         existingLibSnapshot.forEach { item ->
                             if (item.puzzle.mode == GameMode.REGULAR) {
                                 add(PuzzleCodec.canonicalGivensKey(item.puzzle.givens))
-                            }
-                        }
-                        store.loadGameHistory().forEach { entry ->
-                            if (entry.puzzle.mode == GameMode.REGULAR) {
-                                add(PuzzleCodec.canonicalGivensKey(entry.puzzle.givens))
                             }
                         }
                     }
@@ -2100,12 +2176,15 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 }.toSet()
                 var nextNum = 1
                 val now = System.currentTimeMillis()
+                val importedEntries = ArrayList<GameHistoryEntry>(result.puzzles.size)
+                val usedHistoryIds = store.loadGameHistory().mapTo(HashSet()) { it.id }
+                val usedNames = currentLib.mapTo(HashSet()) { it.name }
                 result.puzzles.forEachIndexed { idx, puzzle ->
                     val suggested = result.suggestedNames.getOrNull(idx)?.trim().orEmpty()
                     val importedName = if (suggested.isNotEmpty()) {
                         suggested
                     } else {
-                        while (nextNum in existingNumbers || currentLib.any { it.name == "Imported $nextNum" }) nextNum++
+                        while (nextNum in existingNumbers || "Imported $nextNum" in usedNames) nextNum++
                         "Imported $nextNum".also { nextNum++ }
                     }
                     currentLib.add(
@@ -2117,9 +2196,11 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                             importedAtMillis = now
                         )
                     )
-                    store.upsertGameHistory(
+                    usedNames.add(importedName)
+                    val historyId = if (usedHistoryIds.add(puzzle.id)) puzzle.id else "${puzzle.id}_${now}_${++historySeq}"
+                    importedEntries.add(
                         GameHistoryEntry(
-                            id = allocateHistoryId(puzzle.id, now),
+                            id = historyId,
                             puzzle = puzzle,
                             values = puzzle.givens.clone(),
                             notes = Array(81) { 0 },
@@ -2134,6 +2215,8 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 store.saveLibrary(currentLib)
+                // Newest first, matching the order single inserts would have produced.
+                store.saveGameHistory(importedEntries.asReversed() + store.loadGameHistory())
 
                 _uiState.update {
                     it.copy(

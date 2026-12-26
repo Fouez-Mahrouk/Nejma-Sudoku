@@ -145,7 +145,7 @@ fun CourtyardScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "${state.profile.currentStreak}",
+                            text = "${state.displayStreak}",
                             style = TabularDigitStyle.copy(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
@@ -153,7 +153,7 @@ fun CourtyardScreen(
                             )
                         )
                         Text(
-                            text = pluralStringResource(R.plurals.streak_days, state.profile.currentStreak),
+                            text = pluralStringResource(R.plurals.streak_days, state.displayStreak),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )

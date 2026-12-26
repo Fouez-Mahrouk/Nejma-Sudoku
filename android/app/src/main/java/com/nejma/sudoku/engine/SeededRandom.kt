@@ -52,6 +52,7 @@ class SeededRandom(seed: Long) {
 
         /** Formats YYYY-MM-DD key used across storage and Wall tiles. */
         fun dateKey(year: Int, month: Int, day: Int): String =
-            "%04d-%02d-%02d".format(year, month, day)
+            // Locale.US: keys must use the same digits whatever language the phone is in.
+            String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month, day)
     }
 }

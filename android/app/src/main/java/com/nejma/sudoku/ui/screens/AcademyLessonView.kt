@@ -509,6 +509,9 @@ fun LessonDetailView(
                             }
                         }
                     },
+                    // Finishing needs the quiz answered correctly (or already mastered).
+                    enabled = step.kind != LessonStepKind.QUIZ || quizSolved ||
+                        masteryState == LessonMasteryState.MASTERED,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                     modifier = Modifier
                         .weight(1f)

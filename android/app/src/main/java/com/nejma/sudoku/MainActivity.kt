@@ -128,6 +128,8 @@ private fun NejmaRoot(vm: NejmaViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 vm.onAppBackgrounded()
+            } else if (event == Lifecycle.Event.ON_START) {
+                vm.onAppForegrounded()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

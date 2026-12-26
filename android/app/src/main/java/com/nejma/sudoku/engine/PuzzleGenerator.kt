@@ -46,6 +46,7 @@ object PuzzleGenerator {
                 ?: continue
             val (givens, analysis) = candidate
             if (!TechniqueDetector.matchesCumulativeRule(analysis, targetDifficulty)) continue
+            if (!TechniqueDetector.meetsHardness(analysis, targetDifficulty)) continue
             if (!SudokuSolver.hasUniqueSolution(givens)) continue
 
             return SudokuPuzzle(
@@ -110,6 +111,9 @@ object PuzzleGenerator {
             )
         )
 
+    private const val GENTLE_GIVENS = 32
+    private const val RESTORE_BUDGET = 18
+
     private fun carveMatchingRegular(
         solution: IntArray,
         rng: SeededRandom,
@@ -119,84 +123,43 @@ object PuzzleGenerator {
         val board = solution.clone()
         val removedOrder = mutableListOf<Int>()
 
-        if (preferSymmetric) {
-            val pairs = (0 until 41).toMutableList()
-            rng.shuffle(pairs)
-            for (idx in pairs) {
-                val sym = 80 - idx
-                val savedA = board[idx]
-                val savedB = board[sym]
-                if (savedA == 0) continue
-                board[idx] = 0
-                board[sym] = 0
-                if (SudokuSolver.hasUniqueSolution(board)) {
-                    removedOrder.add(idx)
-                    if (sym != idx) removedOrder.add(sym)
-                    // For Gentle, stop as soon as we have a reasonably carved singles-only grid
-                    if (target == Difficulty.EASY && removedOrder.size >= 38) {
-                        val analysis = gradeGrid(board, solution)
-                        if (analysis.solvedLogically && analysis.difficulty == Difficulty.EASY) {
-                            return board.clone() to analysis
-                        }
-                        if (!analysis.solvedLogically || analysis.difficulty.rankOrder > target.rankOrder) {
-                            board[idx] = savedA
-                            board[sym] = savedB
-                            removedOrder.removeAt(removedOrder.lastIndex)
-                            if (sym != idx) removedOrder.removeAt(removedOrder.lastIndex)
-                            val prevAnalysis = gradeGrid(board, solution)
-                            if (prevAnalysis.solvedLogically && prevAnalysis.difficulty == target) {
-                                return board.clone() to prevAnalysis
-                            }
-                            return null
-                        }
-                    }
-                } else {
-                    board[idx] = savedA
-                    board[sym] = savedB
-                }
+        // Cells are removed one by one, or in point-symmetric pairs for the lower levels.
+        val starts = (0 until if (preferSymmetric) 41 else 81).toMutableList()
+        rng.shuffle(starts)
+        for (idx in starts) {
+            if (target == Difficulty.EASY && board.count { it != 0 } <= GENTLE_GIVENS) break
+            val cells = if (preferSymmetric && idx != 80 - idx) listOf(idx, 80 - idx) else listOf(idx)
+            cells.forEach { board[it] = 0 }
+            val keep = if (target == Difficulty.EASY) {
+                // Staying solvable by singles also guarantees a single solution.
+                val analysis = gradeGrid(board, solution)
+                analysis.solvedLogically && analysis.difficulty == Difficulty.EASY
+            } else {
+                SudokuSolver.hasUniqueSolution(board)
             }
-        } else {
-            val cells = (0 until 81).toMutableList()
-            rng.shuffle(cells)
-            for (idx in cells) {
-                val saved = board[idx]
-                board[idx] = 0
-                if (SudokuSolver.hasUniqueSolution(board)) {
-                    removedOrder.add(idx)
-                } else {
-                    board[idx] = saved
-                }
-            }
+            if (keep) removedOrder.addAll(cells) else cells.forEach { board[it] = solution[it] }
         }
 
-        // Check the carved minimal (or near-minimal) grid first
+        fun fits(analysis: BoardAnalysis) = analysis.solvedLogically &&
+            analysis.difficulty == target && TechniqueDetector.meetsHardness(analysis, target)
+
         val baseAnalysis = gradeGrid(board, solution)
-        if (baseAnalysis.solvedLogically && baseAnalysis.difficulty == target) {
-            return board.clone() to baseAnalysis
-        }
-
-        // If too easy even when minimal, this carving cannot reach the target level
-        if (baseAnalysis.solvedLogically && baseAnalysis.difficulty.rankOrder < target.rankOrder) {
+        if (fits(baseAnalysis)) return board.clone() to baseAnalysis
+        if (target == Difficulty.EASY) return null
+        // Right level with too little work, or already too easy: more clues cannot help.
+        if (baseAnalysis.solvedLogically && baseAnalysis.difficulty.rankOrder <= target.rankOrder) {
             return null
         }
 
-        // Otherwise it's harder than target or unsolved logically: restore removed clues (preserving uniqueness)
-        // to see if stepping up produces an exact match.
+        // Harder than target: give clues back until it steps down to the target level.
         val restoreCandidates = removedOrder.toMutableList()
         rng.shuffle(restoreCandidates)
         val probe = board.clone()
-        val restoreBudget = if (target == Difficulty.LEGENDARY) 4 else 18
-        var restored = 0
-        for (idx in restoreCandidates) {
-            if (restored >= restoreBudget) break
+        for (idx in restoreCandidates.take(RESTORE_BUDGET)) {
             probe[idx] = solution[idx]
-            restored++
             val analysis = gradeGrid(probe, solution)
-            if (analysis.solvedLogically && analysis.difficulty == target) {
-                return probe.clone() to analysis
-            }
+            if (fits(analysis)) return probe.clone() to analysis
             if (analysis.solvedLogically && analysis.difficulty.rankOrder < target.rankOrder) {
-                // Undo this clue restoration and try a different clue
                 probe[idx] = 0
             }
         }
