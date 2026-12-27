@@ -1,5 +1,7 @@
 package com.nejma.sudoku
 
+import com.nejma.sudoku.ui.components.applyFullScreen
+import com.nejma.sudoku.ui.components.safeTopPadding
 import com.nejma.sudoku.ui.components.ScrollBack
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.snapshotFlow
@@ -27,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
@@ -98,6 +99,14 @@ import com.nejma.sudoku.ui.theme.NejmaTheme
 import com.nejma.sudoku.viewmodel.NejmaViewModel
 
 class MainActivity : ComponentActivity() {
+    private var fullScreen = true
+
+    // Xiaomi and others bring the bar back after dialogs or app switching
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyFullScreen(window, fullScreen)
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.nejma.sudoku.data.AppLanguage.wrap(newBase))
     }
@@ -108,6 +117,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: NejmaViewModel = viewModel()
             val state by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(state.settings.fullScreen) {
+                fullScreen = state.settings.fullScreen
+                applyFullScreen(window, fullScreen)
+            }
 
             NejmaAppTheme(
                 themeMode = state.settings.themeMode,
@@ -227,7 +240,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .statusBarsPadding()
+                    .safeTopPadding()
             ) { page ->
                 val tab = AppTab.entries[page]
                 when (tab) {

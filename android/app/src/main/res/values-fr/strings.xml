@@ -313,4 +313,6 @@
         <item quantity="many">%1$d grilles</item>
         <item quantity="other">%1$d grilles</item>
     </plurals>
+    <string name="full_screen_title">Plein écran</string>
+    <string name="full_screen_subtitle">Masque la barre de notifications ; glissez depuis le haut pour la voir</string>
 </resources>

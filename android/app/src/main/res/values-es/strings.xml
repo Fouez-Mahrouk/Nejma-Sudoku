@@ -313,4 +313,6 @@
         <item quantity="many">%1$d puzles</item>
         <item quantity="other">%1$d puzles</item>
     </plurals>
+    <string name="full_screen_title">Pantalla completa</string>
+    <string name="full_screen_subtitle">Oculta la barra de notificaciones; desliza desde arriba para verla</string>
 </resources>

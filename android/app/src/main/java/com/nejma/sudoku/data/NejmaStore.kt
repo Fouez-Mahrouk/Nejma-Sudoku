@@ -78,6 +78,7 @@ class NejmaStore(context: Context) {
                 allowHints = j.optBoolean("allowHints", true),
                 reducedMotionOverride = j.optBoolean("reducedMotionOverride", false),
                 highlightFilledMatches = j.optBoolean("highlightFilledMatches", true),
+                fullScreen = j.optBoolean("fullScreen", true),
                 digitStyle = enumOrDefault(j.optString("digitStyle"), DigitStyle.LATIN),
                 activePrizeTheme = enumOrDefault(j.optString("activePrizeTheme"), ThemePrizeId.CLASSIC),
                 activeTileStyle = enumOrDefault(j.optString("activeTileStyle"), TileStyleId.KHATAM),
@@ -108,6 +109,7 @@ class NejmaStore(context: Context) {
             .put("allowHints", s.allowHints)
             .put("reducedMotionOverride", s.reducedMotionOverride)
             .put("highlightFilledMatches", s.highlightFilledMatches)
+            .put("fullScreen", s.fullScreen)
             .put("digitStyle", s.digitStyle.name)
             .put("activePrizeTheme", s.activePrizeTheme.name)
             .put("activeTileStyle", s.activeTileStyle.name)

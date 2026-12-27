@@ -173,6 +173,14 @@ fun WorkshopScreen(
             SettingsSectionCard(title = stringResource(R.string.section_appearance)) {
                 LanguageSetting()
 
+                SettingsSwitchRow(
+                    title = stringResource(R.string.full_screen_title),
+                    subtitle = stringResource(R.string.full_screen_subtitle),
+                    checked = settings.fullScreen,
+                    tag = "full_screen_switch",
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(fullScreen = v) } }
+                )
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.theme_label), style = MaterialTheme.typography.labelLarge, color = colors.text)
                     FlowRow(

@@ -51,6 +51,7 @@ data class NejmaSettings(
     val allowHints: Boolean = true,
     val reducedMotionOverride: Boolean = false,
     val highlightFilledMatches: Boolean = true,
+    val fullScreen: Boolean = true,
     val digitStyle: DigitStyle = DigitStyle.LATIN,
     val activePrizeTheme: ThemePrizeId = ThemePrizeId.CLASSIC,
     val activeTileStyle: TileStyleId = TileStyleId.KHATAM,

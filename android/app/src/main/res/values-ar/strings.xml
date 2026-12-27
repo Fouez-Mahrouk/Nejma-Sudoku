@@ -322,4 +322,6 @@
         <item quantity="many">%1$d لغزًا</item>
         <item quantity="other">%1$d لغز</item>
     </plurals>
+    <string name="full_screen_title">ملء الشاشة</string>
+    <string name="full_screen_subtitle">إخفاء شريط الإشعارات، اسحب من الأعلى لإظهاره</string>
 </resources>
