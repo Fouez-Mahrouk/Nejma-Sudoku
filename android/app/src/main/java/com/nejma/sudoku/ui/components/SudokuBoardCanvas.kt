@@ -273,7 +273,7 @@ fun SudokuBoard(
                 val style = TextStyle(
                     fontFamily = digitStyle.fontFamily(),
                     fontWeight = when {
-                        isGiven -> FontWeight.ExtraBold
+                        isGiven -> FontWeight.SemiBold
                         isSameDigit -> FontWeight.Bold
                         else -> FontWeight.Medium
                     },

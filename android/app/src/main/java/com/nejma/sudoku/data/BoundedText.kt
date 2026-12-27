@@ -8,6 +8,9 @@ const val MAX_TEXT_FILE_CHARS = 5 * 1024 * 1024
 /** Backups hold every saved game, so they are allowed to be larger than imports. */
 const val MAX_BACKUP_CHARS = 32 * 1024 * 1024
 
+/** Longest note that can be attached to one puzzle. */
+const val MAX_NOTE_CHARS = 2000
+
 /** Reads UTF-8 text, failing instead of loading an oversized file into memory. */
 fun InputStream.readTextBounded(maxChars: Int = MAX_TEXT_FILE_CHARS): String {
     val reader = bufferedReader(Charsets.UTF_8)

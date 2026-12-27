@@ -15,27 +15,29 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Fixed natural colours (wood, glass, zellij) so the doors look the same in every theme. */
+/** Fixed natural colours (wood, glass, zellij): one set for daylight, one for night. */
 internal class DoorPalette(
     val wood: Color, val woodLight: Color, val woodDark: Color,
     val glass: Color, val glassGap: Color,
-    val tileMain: Color, val tileAccent: Color
+    val tileMain: Color, val tileAccent: Color,
+    val plaster: Color, val stone: Color, val doorway: Color
 )
 
-internal val RegularDoorPalette = DoorPalette(
+internal val LightDoorPalette = DoorPalette(
     wood = Color(0xFFA0662F), woodLight = Color(0xFFD29A58), woodDark = Color(0xFF5E3717),
     glass = Color(0xFF1F3F8F), glassGap = Color(0xFF1F6B4A),
-    tileMain = Color(0xFF1E4C9A), tileAccent = Color(0xFFD9A62E)
+    tileMain = Color(0xFF1E4C9A), tileAccent = Color(0xFFD9A62E),
+    plaster = Color(0xFFF6F1E6), stone = Color(0xFFB9B1A2), doorway = Color(0xFF2A1A0E)
 )
 
-internal val KillerDoorPalette = DoorPalette(
-    wood = Color(0xFF7A3E2A), woodLight = Color(0xFFC07A52), woodDark = Color(0xFF3F1C12),
-    glass = Color(0xFF8E2430), glassGap = Color(0xFF1C2F66),
-    tileMain = Color(0xFF17695A), tileAccent = Color(0xFFC4552D)
+/** At night the wall turns deep blue, the wood darkens and the fanlight glows. */
+internal val DarkDoorPalette = DoorPalette(
+    wood = Color(0xFF6B4223), woodLight = Color(0xFFB98A4C), woodDark = Color(0xFF33200F),
+    glass = Color(0xFFE0A53A), glassGap = Color(0xFF17695A),
+    tileMain = Color(0xFF3F74C4), tileAccent = Color(0xFFE0A53A),
+    plaster = Color(0xFF171B26), stone = Color(0xFF4A4740), doorway = Color(0xFF120B06)
 )
 
-private val Plaster = Color(0xFFF6F1E6)
-private val Stone = Color(0xFFB9B1A2)
 private val Brass = Color(0xFFF0CB62)
 
 private fun polar(c: Offset, r: Float, degrees: Float): Offset {
@@ -63,18 +65,19 @@ private fun archPath(left: Float, right: Float, springY: Float, bottom: Float): 
     }
 }
 
-internal fun DrawScope.drawZellijDoor(p: DoorPalette, outline: Color?, openProgress: Float) {
+/** One door filling the whole space; each leaf opens on its own. */
+internal fun DrawScope.drawZellijDoor(p: DoorPalette, openLeft: Float, openRight: Float) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
     val hair = 0.8.dp.toPx()
 
     // Whitewashed wall
-    drawRoundRect(Plaster, Offset.Zero, Size(w, h), CornerRadius(6.dp.toPx()))
+    drawRoundRect(p.plaster, Offset.Zero, Size(w, h), CornerRadius(6.dp.toPx()))
 
     // Zellij bands on both sides and along the plinth
     val band = w * 0.12f
-    val plinth = h * 0.06f
+    val plinth = minOf(h * 0.06f, w * 0.085f)
     drawTileColumn(p, w * 0.02f, band, h * 0.03f, h - plinth - h * 0.015f)
     drawTileColumn(p, w * 0.98f - band, band, h * 0.03f, h - plinth - h * 0.015f)
     val tile = plinth * 0.8f
@@ -83,7 +86,7 @@ internal fun DrawScope.drawZellijDoor(p: DoorPalette, outline: Color?, openProgr
     for (i in 0 until count) {
         val c = Offset(w * 0.02f + step * (i + 0.5f), h - plinth * 0.55f)
         drawPath(star8(c, tile * 0.48f), if (i % 2 == 0) p.tileMain else p.tileAccent)
-        drawCircle(Plaster, tile * 0.14f, c)
+        drawCircle(p.plaster, tile * 0.14f, c)
     }
 
     val left = w * 0.17f
@@ -137,26 +140,23 @@ internal fun DrawScope.drawZellijDoor(p: DoorPalette, outline: Color?, openProgr
     val top = springY + beam
     val dl = left + inset
     val dr = right - inset
-    drawRect(Color(0xFF2A1A0E), Offset(dl, top), Size(dr - dl, bottom - top))
-    val scaleX = (1f - openProgress * 0.92f).coerceIn(0.05f, 1f)
+    drawRect(p.doorway, Offset(dl, top), Size(dr - dl, bottom - top))
     val midY = (top + bottom) / 2f
-    withTransform({ scale(scaleX, 1f, Offset(dl, midY)) }) {
+    fun scaleFor(open: Float) = (1f - open * 0.92f).coerceIn(0.05f, 1f)
+    val handleTop = top + (bottom - top) * 0.55f
+    val handleSize = Size(w * 0.018f, w * 0.1f)
+    fun handle(x: Float) = drawRoundRect(Brass, Offset(x, handleTop), handleSize, CornerRadius(w * 0.009f))
+    withTransform({ scale(scaleFor(openLeft), 1f, Offset(dl, midY)) }) {
         drawLeaf(p, Rect(dl, top, cx, bottom))
+        handle(cx - w * 0.04f)
     }
-    withTransform({ scale(scaleX, 1f, Offset(dr, midY)) }) {
+    withTransform({ scale(scaleFor(openRight), 1f, Offset(dr, midY)) }) {
         drawLeaf(p, Rect(cx, top, dr, bottom))
-        val hx = cx + (dr - cx) * 0.10f
-        val hy = top + (bottom - top) * 0.58f
-        drawRoundRect(Brass, Offset(hx, hy - h * 0.025f), Size(w * 0.016f, h * 0.06f), CornerRadius(w * 0.008f))
-        drawLine(Brass, Offset(hx + w * 0.008f, hy), Offset(hx + w * 0.05f, hy), hair * 2.5f)
+        handle(cx + w * 0.022f)
     }
 
     // Stone threshold
-    drawRect(Stone, Offset(left - w * 0.01f, bottom), Size(right - left + w * 0.02f, h * 0.012f))
-
-    if (outline != null) {
-        drawRoundRect(outline, Offset.Zero, Size(w, h), CornerRadius(6.dp.toPx()), style = Stroke(3.dp.toPx()))
-    }
+    drawRect(p.stone, Offset(left - w * 0.01f, bottom), Size(right - left + w * 0.02f, h * 0.012f))
 }
 
 private fun DrawScope.drawTileColumn(p: DoorPalette, x: Float, width: Float, top: Float, bottom: Float) {
@@ -172,7 +172,7 @@ private fun DrawScope.drawTileColumn(p: DoorPalette, x: Float, width: Float, top
             if (i == count) continue
             val c = Offset(x + width / 2f, top + step * (i + 0.5f))
             drawPath(star8(c, width * 0.40f), p.tileMain)
-            drawPath(star8(c, width * 0.24f), Plaster)
+            drawPath(star8(c, width * 0.24f), p.plaster)
             drawPath(star8(c, width * 0.13f), p.tileAccent)
         }
     }
@@ -187,7 +187,8 @@ private fun DrawScope.drawLeaf(p: DoorPalette, r: Rect) {
     val panel = Rect(r.left + pad, r.top + pad, r.right - pad, r.bottom - r.height * 0.14f)
     drawRect(p.woodDark, panel.topLeft, panel.size)
 
-    val rows = 3
+    // Taller doors get more star panels rather than stretched ones.
+    val rows = (panel.height / (panel.width * 0.9f) + 0.5f).toInt().coerceIn(3, 6)
     val cell = panel.height / rows
     val half = panel.width / 2f
     val starR = minOf(half, cell / 2f) * 0.62f

@@ -1,5 +1,8 @@
 package com.nejma.sudoku.ui.screens
 
+import androidx.compose.material3.SelectableChipColors
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -110,8 +113,7 @@ import java.util.Locale
  */
 private enum class MyPuzzlesSort {
     DATE_NEWEST,
-    DATE_OLDEST,
-    LEVEL
+    DATE_OLDEST
 }
 
 private data class ResolvedLibraryItem(
@@ -167,6 +169,7 @@ fun MyPuzzlesScreen(
     val dateFmt = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
     var sortMode by remember { mutableStateOf(MyPuzzlesSort.DATE_NEWEST) }
     var statusFilter by remember { mutableStateOf<GameStatus?>(null) }
+    var levelFilter by remember { mutableStateOf<String?>(null) }
     var expandedGroupKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var pendingResetItem by remember { mutableStateOf<LibraryPuzzle?>(null) }
     val unratedLabel = stringResource(R.string.my_puzzles_unrated)
@@ -185,7 +188,7 @@ fun MyPuzzlesScreen(
         }
     }
 
-    val filteredItems = remember(resolvedItems, sortMode, statusFilter) {
+    val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter) {
         val byStatus = if (statusFilter == null) {
             resolvedItems
         } else if (statusFilter == GameStatus.SOLVED) {
@@ -193,13 +196,16 @@ fun MyPuzzlesScreen(
         } else {
             resolvedItems.filter { it.status == statusFilter }
         }
+        val byLevel = if (levelFilter == null) {
+            byStatus
+        } else {
+            byStatus.filter {
+                (if (it.item.puzzle.isUnrated) "UNRATED" else it.item.puzzle.difficulty.name) == levelFilter
+            }
+        }
         when (sortMode) {
-            MyPuzzlesSort.DATE_NEWEST -> byStatus.sortedByDescending { it.createdAtMillis }
-            MyPuzzlesSort.DATE_OLDEST -> byStatus.sortedBy { it.createdAtMillis }
-            MyPuzzlesSort.LEVEL -> byStatus.sortedWith(
-                compareBy<ResolvedLibraryItem> { if (it.item.puzzle.isUnrated) 99 else it.item.puzzle.levelRankOrder }
-                    .thenByDescending { it.createdAtMillis }
-            )
+            MyPuzzlesSort.DATE_NEWEST -> byLevel.sortedByDescending { it.createdAtMillis }
+            MyPuzzlesSort.DATE_OLDEST -> byLevel.sortedBy { it.createdAtMillis }
         }
     }
 
@@ -415,7 +421,22 @@ fun MyPuzzlesScreen(
                     }
                 }
             } else {
-                // Single horizontal scrollable row of filter & sort chips
+                // Three dropdown filters; choosing an entry applies it at once
+                val dateOptions = listOf(
+                    MyPuzzlesSort.DATE_NEWEST to stringResource(R.string.my_puzzles_filter_date_newest),
+                    MyPuzzlesSort.DATE_OLDEST to stringResource(R.string.my_puzzles_filter_date_oldest)
+                )
+                val levelOptions: List<Pair<String?, String>> =
+                    listOf<Pair<String?, String>>(null to stringResource(R.string.my_puzzles_all_levels)) +
+                        LEVEL_GROUP_ORDER.map { it.name to it.displayName } +
+                        listOf("UNRATED" to unratedLabel)
+                val statusOptions: List<Pair<GameStatus?, String>> = listOf(
+                    null to stringResource(R.string.my_puzzles_all_statuses),
+                    GameStatus.SOLVED to stringResource(R.string.my_puzzles_filter_solved),
+                    GameStatus.UNSOLVED to stringResource(R.string.my_puzzles_filter_unsolved),
+                    GameStatus.IN_PROGRESS to stringResource(R.string.my_puzzles_filter_in_progress),
+                    GameStatus.FINISHED to stringResource(R.string.my_puzzles_filter_finished)
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -424,70 +445,29 @@ fun MyPuzzlesScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val isDateSort = sortMode == MyPuzzlesSort.DATE_NEWEST || sortMode == MyPuzzlesSort.DATE_OLDEST
-                    FilterChip(
-                        selected = isDateSort,
-                        onClick = {
-                            sortMode = if (sortMode == MyPuzzlesSort.DATE_NEWEST) {
-                                MyPuzzlesSort.DATE_OLDEST
-                            } else {
-                                MyPuzzlesSort.DATE_NEWEST
+                    FilterDropdown(
+                        options = dateOptions, selected = sortMode, highlighted = false,
+                        colors = chipColors, border = chipBorder, tag = "filter_chip_date",
+                        onSelect = { sortMode = it }
+                    )
+                    FilterDropdown(
+                        options = levelOptions, selected = levelFilter, highlighted = levelFilter != null,
+                        colors = chipColors, border = chipBorder, tag = "filter_chip_level",
+                        onSelect = { chosen ->
+                            levelFilter = chosen
+                            // Open the chosen level so its puzzles show straight away
+                            if (chosen != null) expandedGroupKeys = listOf(chosen)
+                        }
+                    )
+                    FilterDropdown(
+                        options = statusOptions, selected = statusFilter, highlighted = statusFilter != null,
+                        colors = chipColors, border = chipBorder, tag = "filter_chip_status",
+                        onSelect = { chosen ->
+                            statusFilter = chosen
+                            if (chosen != null) {
+                                expandedGroupKeys = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
                             }
-                        },
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (sortMode == MyPuzzlesSort.DATE_OLDEST) {
-                                        R.string.my_puzzles_filter_date_oldest
-                                    } else {
-                                        R.string.my_puzzles_filter_date_newest
-                                    }
-                                )
-                            )
-                        },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_date")
-                    )
-                    FilterChip(
-                        selected = sortMode == MyPuzzlesSort.LEVEL,
-                        onClick = { sortMode = MyPuzzlesSort.LEVEL },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_level)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_level")
-                    )
-                    FilterChip(
-                        selected = statusFilter == GameStatus.SOLVED,
-                        onClick = { statusFilter = if (statusFilter == GameStatus.SOLVED) null else GameStatus.SOLVED },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_solved)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_solved")
-                    )
-                    FilterChip(
-                        selected = statusFilter == GameStatus.UNSOLVED,
-                        onClick = { statusFilter = if (statusFilter == GameStatus.UNSOLVED) null else GameStatus.UNSOLVED },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_unsolved)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_unsolved")
-                    )
-                    FilterChip(
-                        selected = statusFilter == GameStatus.IN_PROGRESS,
-                        onClick = { statusFilter = if (statusFilter == GameStatus.IN_PROGRESS) null else GameStatus.IN_PROGRESS },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_in_progress)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_in_progress")
-                    )
-                    FilterChip(
-                        selected = statusFilter == GameStatus.FINISHED,
-                        onClick = { statusFilter = if (statusFilter == GameStatus.FINISHED) null else GameStatus.FINISHED },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_finished)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_finished")
+                        }
                     )
                 }
 
@@ -522,7 +502,10 @@ fun MyPuzzlesScreen(
                                 textAlign = TextAlign.Center
                             )
                             OutlinedButton(
-                                onClick = { statusFilter = null },
+                                onClick = {
+                                    statusFilter = null
+                                    levelFilter = null
+                                },
                                 modifier = Modifier.testTag("my_puzzles_clear_filter_button")
                             ) {
                                 Text(stringResource(R.string.my_puzzles_filter_clear))
@@ -957,6 +940,44 @@ private fun LibraryPuzzleCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.my_puzzles_reset_action), color = colors.text)
                 }
+            }
+        }
+    }
+}
+
+/** A filter chip that opens a menu of its choices. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> FilterDropdown(
+    options: List<Pair<T, String>>,
+    selected: T,
+    highlighted: Boolean,
+    colors: SelectableChipColors,
+    border: BorderStroke,
+    tag: String,
+    onSelect: (T) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = highlighted,
+            onClick = { open = true },
+            label = { Text(options.firstOrNull { it.first == selected }?.second.orEmpty() + "  \u25BE") },
+            colors = colors,
+            border = border,
+            modifier = Modifier.testTag(tag)
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(label, fontWeight = if (value == selected) FontWeight.Bold else FontWeight.Normal)
+                    },
+                    onClick = {
+                        open = false
+                        onSelect(value)
+                    }
+                )
             }
         }
     }

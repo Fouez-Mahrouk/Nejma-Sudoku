@@ -339,4 +339,18 @@
     <string name="font_usage_figtree">Body copy, UI labels, Latin digits (1–9), and letters (A–I)</string>
     <string name="font_usage_arabic">Arabic-Indic and Persian (extended) Sudoku digits</string>
     <string name="font_usage_tifinagh">Neo-Tifinagh Sudoku glyph set</string>
+    <string name="my_puzzles_all_levels">All levels</string>
+    <string name="my_puzzles_all_statuses">All statuses</string>
+    <string name="note_ask_title">Write a note?</string>
+    <string name="note_yes">Yes</string>
+    <string name="note_cancel">Cancel</string>
+    <string name="note_title">Puzzle note</string>
+    <string name="note_placeholder">What you did, what is left…</string>
+    <string name="note_save">Save</string>
+    <string name="note_saved">Note saved</string>
+    <string name="note_reset">Reset</string>
+    <string name="note_reset_confirm">Tap again to delete</string>
+    <string name="note_deleted">Note removed</string>
+    <string name="cd_add_note">Write a note</string>
+    <string name="cd_open_note">Open your note</string>
 </resources>

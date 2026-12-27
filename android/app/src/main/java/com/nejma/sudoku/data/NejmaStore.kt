@@ -315,6 +315,23 @@ class NejmaStore(context: Context) {
         }
     }
 
+    /** Player notes, keyed by puzzle id. */
+    fun loadNotes(): Map<String, String> {
+        val raw = prefs.getString(KEY_NOTES, null) ?: return emptyMap()
+        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyMap()
+        val notes = linkedMapOf<String, String>()
+        obj.keys().forEach { id -> notes[id] = obj.optString(id) }
+        return notes
+    }
+
+    /** Saves a note; a blank one removes it. */
+    fun saveNote(puzzleId: String, text: String) {
+        val obj = JSONObject()
+        loadNotes().forEach { (id, note) -> obj.put(id, note) }
+        if (text.isBlank()) obj.remove(puzzleId) else obj.put(puzzleId, text.take(MAX_NOTE_CHARS))
+        prefs.edit().putString(KEY_NOTES, obj.toString()).apply()
+    }
+
     fun saveDailyPuzzle(dateKey: String, puzzle: SudokuPuzzle) {
         prefs.edit().putString("${KEY_DAILY_PUZZLE_PREFIX}$dateKey", serializePuzzle(puzzle).toString()).apply()
     }
@@ -697,7 +714,10 @@ class NejmaStore(context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("backupVersion", 3)
+        root.put("backupVersion", 4)
+        val notes = JSONObject()
+        loadNotes().forEach { (id, note) -> notes.put(id, note) }
+        root.put("notes", notes)
         val settingsRaw = prefs.getString(KEY_SETTINGS, null)
         val profileRaw = prefs.getString(KEY_PROFILE, null)
         val libraryRaw = prefs.getString(KEY_LIBRARY, null)
@@ -750,6 +770,8 @@ class NejmaStore(context: Context) {
                 editor.remove(KEY_GAME_HISTORY)
                 editor.putBoolean(KEY_HISTORY_MIGRATED_V1, false)
             }
+            // A backup made before notes existed leaves current notes alone
+            root.optJSONObject("notes")?.let { editor.putString(KEY_NOTES, it.toString()) }
             val daily = root.optJSONObject("daily")
             if (daily != null) {
                 prefs.all.keys.filter { isDailyKey(it) }.forEach { editor.remove(it) }
@@ -781,6 +803,7 @@ class NejmaStore(context: Context) {
             val wall = root.getJSONObject("profile").optJSONObject("wallTiles")
             wall?.keys()?.forEach { wall.getJSONObject(it) }
         }
+        if (root.has("notes")) root.getJSONObject("notes")
         val daily = root.optJSONObject("daily")
         daily?.keys()?.forEach { key ->
             val entry = JSONObject(daily.getString(key))
@@ -828,6 +851,7 @@ class NejmaStore(context: Context) {
         private const val KEY_DAILY_PUZZLE_PREFIX = "daily_puzzle_"
         private const val KEY_LIBRARY = "my_puzzles_library"
         private const val KEY_GAME_RESULTS = "game_results"
+        private const val KEY_NOTES = "puzzle_notes"
         private const val KEY_GAME_HISTORY = "game_history_v1"
         private const val KEY_HISTORY_MIGRATED_V1 = "game_history_migrated_v1"
         private const val KEY_IMPORTS_REGRADED_V1 = "imports_regraded_v1"

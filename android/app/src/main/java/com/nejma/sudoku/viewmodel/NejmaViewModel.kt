@@ -116,7 +116,8 @@ data class NejmaUiState(
     val myPuzzles: List<LibraryPuzzle> = emptyList(),
     val gameHistory: List<GameHistoryEntry> = emptyList(),
     val undoDeleteEvent: UndoDeleteLibraryEvent? = null,
-    val wallDateKeys: List<String> = emptyList()
+    val wallDateKeys: List<String> = emptyList(),
+    val notes: Map<String, String> = emptyMap()
 ) {
     /** The stored streak only counts while the last daily solved is today's or yesterday's. */
     val displayStreak: Int
@@ -204,6 +205,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 if (!isInBackground) refreshToday()
             }
         }
+        _uiState.update { it.copy(notes = store.loadNotes()) }
         store.loadReadyPuzzles().forEach { RegularPuzzleCache.putIfNeeded(it) }
         warmRegularPuzzleCache()
         regradeExistingImportsOnce()
@@ -920,6 +922,12 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         loadTodayDaily(y, m, d, key)
+    }
+
+    /** Saves or, when blank, removes the note of a puzzle. */
+    fun saveNote(puzzleId: String, text: String) {
+        store.saveNote(puzzleId, text)
+        _uiState.update { it.copy(notes = store.loadNotes()) }
     }
 
     fun togglePause() {
@@ -2026,6 +2034,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 settings = settings,
                 profile = profile,
+                notes = store.loadNotes(),
                 myPuzzles = library,
                 gameHistory = migratedHistory,
                 todayDateKey = todayKey,

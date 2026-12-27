@@ -175,7 +175,9 @@ fun GameScreen(
     onCombosToggle: (Boolean) -> Unit,
     onAutoFillNotes: () -> Unit,
     onSolvePuzzle: () -> Unit,
-    onPlayAnother: () -> Unit
+    onPlayAnother: () -> Unit,
+    note: String = "",
+    onSaveNote: (String) -> Unit = {}
 ) {
     val colors = NejmaTheme.colors
     val context = LocalContext.current
@@ -272,68 +274,7 @@ fun GameScreen(
                         )
                     }
 
-                    FlowRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val modeLabel = stringResource(
-                            if (game.puzzle.mode == GameMode.KILLER) R.string.mode_killer else R.string.mode_regular
-                        )
-                        val modeChipText = if (game.puzzle.dailyDateKey != null) {
-                            stringResource(R.string.mode_daily_prefix, modeLabel)
-                        } else {
-                            modeLabel
-                        }
-
-                        // Regular / Killer chip
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (game.puzzle.mode == GameMode.KILLER) {
-                                colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
-                            } else {
-                                colors.cobalt.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
-                            },
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (game.puzzle.mode == GameMode.KILLER) colors.accent.copy(alpha = 0.6f) else colors.cobalt.copy(alpha = 0.5f)
-                            )
-                        ) {
-                            Text(
-                                text = modeChipText,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = colors.text,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-
-                        // Difficulty chip with compact 5-dot meter
-                        Surface(
-                            modifier = Modifier.onSizeChanged { levelChipHeightPx = it.height },
-                            shape = RoundedCornerShape(999.dp),
-                            color = colors.card,
-                            border = BorderStroke(1.dp, colors.borderSubtle)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Text(
-                                    text = game.puzzle.levelLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colors.textSecondary
-                                )
-                                com.nejma.sudoku.ui.components.DifficultyDotMeter(
-                                    rankOrder = game.puzzle.levelRankOrder,
-                                    dotSize = 4.5.dp,
-                                    spacing = 2.dp,
-                                    filledColor = colors.accent,
-                                    emptyColor = colors.textSecondary.copy(alpha = 0.45f)
-                                )
-                            }
-                        }
-                    }
+                    Spacer(modifier = Modifier.weight(1f))
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,6 +292,8 @@ fun GameScreen(
                             filled = true
                         )
                     }
+
+                    PuzzleNoteButton(puzzleId = game.puzzle.id, note = note, onSave = onSaveNote)
 
                     IconButton(
                         onClick = onTogglePause,
@@ -421,6 +364,70 @@ fun GameScreen(
                     }
                 }
             }
+
+            // Mode and level chips
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val modeLabel = stringResource(
+                        if (game.puzzle.mode == GameMode.KILLER) R.string.mode_killer else R.string.mode_regular
+                    )
+                    val modeChipText = if (game.puzzle.dailyDateKey != null) {
+                        stringResource(R.string.mode_daily_prefix, modeLabel)
+                    } else {
+                        modeLabel
+                    }
+
+                    // Regular / Killer chip
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (game.puzzle.mode == GameMode.KILLER) {
+                            colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
+                        } else {
+                            colors.cobalt.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
+                        },
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (game.puzzle.mode == GameMode.KILLER) colors.accent.copy(alpha = 0.6f) else colors.cobalt.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Text(
+                            text = modeChipText,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = colors.text,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+
+                    // Difficulty chip with compact 5-dot meter
+                    Surface(
+                        modifier = Modifier.onSizeChanged { levelChipHeightPx = it.height },
+                        shape = RoundedCornerShape(999.dp),
+                        color = colors.card,
+                        border = BorderStroke(1.dp, colors.borderSubtle)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = game.puzzle.levelLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textSecondary
+                            )
+                            com.nejma.sudoku.ui.components.DifficultyDotMeter(
+                                rankOrder = game.puzzle.levelRankOrder,
+                                dotSize = 4.5.dp,
+                                spacing = 2.dp,
+                                filledColor = colors.accent,
+                                emptyColor = colors.textSecondary.copy(alpha = 0.45f)
+                            )
+                        }
+                    }
+                }
 
             // Slim status line directly under header
             val statusParts = mutableListOf<String>()

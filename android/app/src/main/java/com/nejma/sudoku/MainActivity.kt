@@ -288,6 +288,8 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                     winSummary = state.winSummary,
                     exportTextProvider = vm::buildExportText,
                     onBack = vm::exitGameScreen,
+                    note = state.notes[g.puzzle.id].orEmpty(),
+                    onSaveNote = { vm.saveNote(g.puzzle.id, it) },
                     onOpenSettings = vm::openSettingsFromGame,
                     onRestart = vm::restartCurrentGame,
                     onTogglePause = vm::togglePause,

@@ -126,7 +126,6 @@ fun AcademyScreen(
             regularTotal = regularLessons.size,
             killerMastered = killerMastered,
             killerTotal = killerLessons.size,
-            lastUsedTrack = lastUsedTrack,
             reducedMotion = reducedMotion,
             onOpenTrack = { track ->
                 onLastUsedTrackChange(track)
