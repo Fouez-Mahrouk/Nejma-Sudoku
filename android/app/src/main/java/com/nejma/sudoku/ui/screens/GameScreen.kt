@@ -274,7 +274,68 @@ fun GameScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.weight(1f))
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val modeLabel = stringResource(
+                            if (game.puzzle.mode == GameMode.KILLER) R.string.mode_killer else R.string.mode_regular
+                        )
+                        val modeChipText = if (game.puzzle.dailyDateKey != null) {
+                            stringResource(R.string.mode_daily_prefix, modeLabel)
+                        } else {
+                            modeLabel
+                        }
+
+                        // Regular / Killer chip
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (game.puzzle.mode == GameMode.KILLER) {
+                                colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
+                            } else {
+                                colors.cobalt.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
+                            },
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (game.puzzle.mode == GameMode.KILLER) colors.accent.copy(alpha = 0.6f) else colors.cobalt.copy(alpha = 0.5f)
+                            )
+                        ) {
+                            Text(
+                                text = modeChipText,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = colors.text,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+
+                        // Difficulty chip with compact 5-dot meter
+                        Surface(
+                            modifier = Modifier.onSizeChanged { levelChipHeightPx = it.height },
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.card,
+                            border = BorderStroke(1.dp, colors.borderSubtle)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = game.puzzle.levelLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.textSecondary
+                                )
+                                com.nejma.sudoku.ui.components.DifficultyDotMeter(
+                                    rankOrder = game.puzzle.levelRankOrder,
+                                    dotSize = 4.5.dp,
+                                    spacing = 2.dp,
+                                    filledColor = colors.accent,
+                                    emptyColor = colors.textSecondary.copy(alpha = 0.45f)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -292,8 +353,6 @@ fun GameScreen(
                             filled = true
                         )
                     }
-
-                    PuzzleNoteButton(puzzleId = game.puzzle.id, note = note, onSave = onSaveNote)
 
                     IconButton(
                         onClick = onTogglePause,
@@ -365,70 +424,6 @@ fun GameScreen(
                 }
             }
 
-            // Mode and level chips
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val modeLabel = stringResource(
-                        if (game.puzzle.mode == GameMode.KILLER) R.string.mode_killer else R.string.mode_regular
-                    )
-                    val modeChipText = if (game.puzzle.dailyDateKey != null) {
-                        stringResource(R.string.mode_daily_prefix, modeLabel)
-                    } else {
-                        modeLabel
-                    }
-
-                    // Regular / Killer chip
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (game.puzzle.mode == GameMode.KILLER) {
-                            colors.accent.copy(alpha = if (colors.isDark) 0.24f else 0.16f)
-                        } else {
-                            colors.cobalt.copy(alpha = if (colors.isDark) 0.22f else 0.14f)
-                        },
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (game.puzzle.mode == GameMode.KILLER) colors.accent.copy(alpha = 0.6f) else colors.cobalt.copy(alpha = 0.5f)
-                        )
-                    ) {
-                        Text(
-                            text = modeChipText,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.text,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-
-                    // Difficulty chip with compact 5-dot meter
-                    Surface(
-                        modifier = Modifier.onSizeChanged { levelChipHeightPx = it.height },
-                        shape = RoundedCornerShape(999.dp),
-                        color = colors.card,
-                        border = BorderStroke(1.dp, colors.borderSubtle)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                text = game.puzzle.levelLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.textSecondary
-                            )
-                            com.nejma.sudoku.ui.components.DifficultyDotMeter(
-                                rankOrder = game.puzzle.levelRankOrder,
-                                dotSize = 4.5.dp,
-                                spacing = 2.dp,
-                                filledColor = colors.accent,
-                                emptyColor = colors.textSecondary.copy(alpha = 0.45f)
-                            )
-                        }
-                    }
-                }
-
             // Slim status line directly under header
             val statusParts = mutableListOf<String>()
             statusParts.add(
@@ -453,192 +448,205 @@ fun GameScreen(
             } else {
                 game.lastCompletedUnitLabel.orEmpty()
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Box(
+            // The note button sits under the overflow menu without taking any height from the board or pad
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(20.dp),
-                    contentAlignment = Alignment.Center
+                        .height(44.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (statusText.isNotEmpty()) {
-                        Text(
-                            text = statusText,
-                            style = TabularDigitStyle.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isGentle) colors.error else colors.textSecondary
-                            ),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("game_status_line")
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (statusText.isNotEmpty()) {
+                            Text(
+                                text = statusText,
+                                style = TabularDigitStyle.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (isGentle) colors.error else colors.textSecondary
+                                ),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("game_status_line")
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (showNote && noteText.isNotEmpty()) {
+                            Text(
+                                text = noteText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isGentle) colors.error else colors.cobalt,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(20.dp),
+                        .align(Alignment.TopEnd)
+                        .size(width = 48.dp, height = 44.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (showNote && noteText.isNotEmpty()) {
-                        Text(
-                            text = noteText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isGentle) colors.error else colors.cobalt,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    PuzzleNoteButton(puzzleId = game.puzzle.id, note = note, onSave = onSaveNote)
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
             // Thin zellige border frame strictly OUTSIDE the plain 9×9 board
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { boardBoxSize = it }
-            ) {
-                ZelligeBoardFrame(
-                    decorativeFrame = settings.decorativeFrame,
-                    rippleProgress = frameRipple.value,
-                    frameThickness = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
+            KeepLeftToRight {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { boardBoxSize = it }
                 ) {
-                    SudokuBoard(
-                        values = if (game.isPaused) IntArray(81) else game.values,
-                        givens = if (game.isPaused) IntArray(81) else game.puzzle.givens,
-                        notes = if (game.isPaused) Array(81) { 0 } else game.notes,
-                        cages = if (game.isPaused) emptyList() else game.puzzle.cages,
-                        selectedCell = game.selectedCell,
-                        conflicts = if (game.isPaused) emptySet() else game.conflicts,
-                        invalidCageCells = if (game.isPaused) emptySet() else game.invalidCageCells,
-                        gentleMismatchCell = if (game.isPaused) null else game.gentleMismatchCell,
-                        activeHint = if (game.isPaused) null else game.activeHint,
-                        hintLevel = if (game.isPaused) 0 else game.hintLevel,
-                        rippleEvent = game.rippleEvent,
-                        reducedMotion = reducedMotion,
-                        highlightFilledMatches = settings.highlightFilledMatches,
-                        digitStyle = settings.digitStyle,
-                        onCellTap = { cellIdx ->
-                            if (game.isPaused || game.isFinished || outOfMistakes) return@SudokuBoard
-                            onSelectCell(cellIdx)
-                            when (settings.inputMethod) {
-                                InputMethod.CELL_FIRST -> Unit
-                                InputMethod.DIGIT_FIRST -> {
-                                    val d = selectedDigitFirst
-                                    if (d != null) onEnterDigit(d)
-                                }
-                                InputMethod.POPUP -> {
-                                    popupCell = if (game.puzzle.givens[cellIdx] == 0) cellIdx else null
+                    ZelligeBoardFrame(
+                        decorativeFrame = settings.decorativeFrame,
+                        rippleProgress = frameRipple.value,
+                        frameThickness = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SudokuBoard(
+                            values = if (game.isPaused) IntArray(81) else game.values,
+                            givens = if (game.isPaused) IntArray(81) else game.puzzle.givens,
+                            notes = if (game.isPaused) Array(81) { 0 } else game.notes,
+                            cages = if (game.isPaused) emptyList() else game.puzzle.cages,
+                            selectedCell = game.selectedCell,
+                            conflicts = if (game.isPaused) emptySet() else game.conflicts,
+                            invalidCageCells = if (game.isPaused) emptySet() else game.invalidCageCells,
+                            gentleMismatchCell = if (game.isPaused) null else game.gentleMismatchCell,
+                            activeHint = if (game.isPaused) null else game.activeHint,
+                            hintLevel = if (game.isPaused) 0 else game.hintLevel,
+                            rippleEvent = game.rippleEvent,
+                            reducedMotion = reducedMotion,
+                            highlightFilledMatches = settings.highlightFilledMatches,
+                            digitStyle = settings.digitStyle,
+                            onCellTap = { cellIdx ->
+                                if (game.isPaused || game.isFinished || outOfMistakes) return@SudokuBoard
+                                onSelectCell(cellIdx)
+                                when (settings.inputMethod) {
+                                    InputMethod.CELL_FIRST -> Unit
+                                    InputMethod.DIGIT_FIRST -> {
+                                        val d = selectedDigitFirst
+                                        if (d != null) onEnterDigit(d)
+                                    }
+                                    InputMethod.POPUP -> {
+                                        popupCell = if (game.puzzle.givens[cellIdx] == 0) cellIdx else null
+                                    }
                                 }
                             }
-                        }
-                    )
-                }
+                        )
+                    }
 
-                // Small 3×3 digit popup next to tapped cell (Popup input method)
-                val activePopupCell = popupCell
-                if (
-                    settings.inputMethod == InputMethod.POPUP &&
-                    activePopupCell != null &&
-                    !game.isPaused &&
-                    !game.isFinished &&
-                    !outOfMistakes &&
-                    boardBoxSize.width > 0 &&
-                    boardBoxSize.height > 0
-                ) {
-                    val framePx = with(density) { 2.dp.toPx() }
-                    val gridWidthPx = (boardBoxSize.width - framePx * 2f).coerceAtLeast(1f)
-                    val cellPx = gridWidthPx / 9f
-                    val row = activePopupCell / 9
-                    val col = activePopupCell % 9
-                    val popupPx = with(density) { 168.dp.roundToPx() }
-                    val gapPx = with(density) { 6.dp.roundToPx() }
-                    val cellLeft = framePx + col * cellPx
-                    val cellRight = cellLeft + cellPx
-                    val cellTop = framePx + row * cellPx
-                    val cellBottom = cellTop + cellPx
-                    val x = if (cellRight + gapPx + popupPx <= boardBoxSize.width) {
-                        (cellRight + gapPx).toInt()
-                    } else {
-                        (cellLeft - gapPx - popupPx).toInt().coerceIn(0, (boardBoxSize.width - popupPx).coerceAtLeast(0))
-                    }
-                    val y = if (cellTop + popupPx <= boardBoxSize.height) {
-                        cellTop.toInt().coerceIn(0, (boardBoxSize.height - popupPx).coerceAtLeast(0))
-                    } else {
-                        (cellBottom - popupPx).toInt().coerceIn(0, (boardBoxSize.height - popupPx).coerceAtLeast(0))
-                    }
-                    Popup(
-                        offset = IntOffset(x, y),
-                        onDismissRequest = { popupCell = null },
-                        properties = PopupProperties(focusable = true)
+                    // Small 3×3 digit popup next to tapped cell (Popup input method)
+                    val activePopupCell = popupCell
+                    if (
+                        settings.inputMethod == InputMethod.POPUP &&
+                        activePopupCell != null &&
+                        !game.isPaused &&
+                        !game.isFinished &&
+                        !outOfMistakes &&
+                        boardBoxSize.width > 0 &&
+                        boardBoxSize.height > 0
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = colors.card,
-                            shadowElevation = 6.dp,
-                            border = BorderStroke(
-                                1.dp,
-                                if (game.notesMode) colors.cobalt else colors.borderSubtle
-                            ),
-                            modifier = Modifier
-                                .width(168.dp)
-                                .testTag("cell_digit_popup")
+                        val framePx = with(density) { 2.dp.toPx() }
+                        val gridWidthPx = (boardBoxSize.width - framePx * 2f).coerceAtLeast(1f)
+                        val cellPx = gridWidthPx / 9f
+                        val row = activePopupCell / 9
+                        val col = activePopupCell % 9
+                        val popupPx = with(density) { 168.dp.roundToPx() }
+                        val gapPx = with(density) { 6.dp.roundToPx() }
+                        val cellLeft = framePx + col * cellPx
+                        val cellRight = cellLeft + cellPx
+                        val cellTop = framePx + row * cellPx
+                        val cellBottom = cellTop + cellPx
+                        val x = if (cellRight + gapPx + popupPx <= boardBoxSize.width) {
+                            (cellRight + gapPx).toInt()
+                        } else {
+                            (cellLeft - gapPx - popupPx).toInt().coerceIn(0, (boardBoxSize.width - popupPx).coerceAtLeast(0))
+                        }
+                        val y = if (cellTop + popupPx <= boardBoxSize.height) {
+                            cellTop.toInt().coerceIn(0, (boardBoxSize.height - popupPx).coerceAtLeast(0))
+                        } else {
+                            (cellBottom - popupPx).toInt().coerceIn(0, (boardBoxSize.height - popupPx).coerceAtLeast(0))
+                        }
+                        Popup(
+                            offset = IntOffset(x, y),
+                            onDismissRequest = { popupCell = null },
+                            properties = PopupProperties(focusable = true)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = colors.card,
+                                shadowElevation = 6.dp,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (game.notesMode) colors.cobalt else colors.borderSubtle
+                                ),
+                                modifier = Modifier
+                                    .width(168.dp)
+                                    .testTag("cell_digit_popup")
                             ) {
-                                for (r in 0..2) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        for (c in 0..2) {
-                                            val d = r * 3 + c + 1
-                                            val bit = 1 shl (d - 1)
-                                            val hasNote = game.notesMode && (game.notes[activePopupCell] and bit) != 0
-                                            Surface(
-                                                onClick = {
-                                                    onEnterDigit(d)
-                                                    if (!game.notesMode) popupCell = null
-                                                },
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = when {
-                                                    hasNote -> colors.cobalt.copy(alpha = 0.22f)
-                                                    game.notesMode -> colors.cobalt.copy(alpha = 0.08f)
-                                                    else -> colors.background
-                                                },
-                                                border = BorderStroke(
-                                                    1.dp,
-                                                    if (hasNote) colors.cobalt else colors.borderSubtle
-                                                ),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("popup_digit_$d")
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = settings.digitStyle.formatDigit(d),
-                                                        style = TabularDigitStyle.copy(
-                                                            fontFamily = settings.digitStyle.fontFamily(),
-                                                            fontSize = 18.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = if (hasNote) colors.cobalt else colors.text
+                                Column(
+                                    modifier = Modifier.padding(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    for (r in 0..2) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            for (c in 0..2) {
+                                                val d = r * 3 + c + 1
+                                                val bit = 1 shl (d - 1)
+                                                val hasNote = game.notesMode && (game.notes[activePopupCell] and bit) != 0
+                                                Surface(
+                                                    onClick = {
+                                                        onEnterDigit(d)
+                                                        if (!game.notesMode) popupCell = null
+                                                    },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = when {
+                                                        hasNote -> colors.cobalt.copy(alpha = 0.22f)
+                                                        game.notesMode -> colors.cobalt.copy(alpha = 0.08f)
+                                                        else -> colors.background
+                                                    },
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (hasNote) colors.cobalt else colors.borderSubtle
+                                                    ),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("popup_digit_$d")
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Text(
+                                                            text = settings.digitStyle.formatDigit(d),
+                                                            style = TabularDigitStyle.copy(
+                                                                fontFamily = settings.digitStyle.fontFamily(),
+                                                                fontSize = 18.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = if (hasNote) colors.cobalt else colors.text
+                                                            )
                                                         )
-                                                    )
+                                                    }
                                                 }
                                             }
                                         }
@@ -647,32 +655,32 @@ fun GameScreen(
                             }
                         }
                     }
-                }
 
-                // Calm Pause curtain overlay
-                if (game.isPaused) {
-                    Surface(
-                        color = colors.card.copy(alpha = 0.94f),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .matchParentSize()
-                            .padding(2.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                    // Calm Pause curtain overlay
+                    if (game.isPaused) {
+                        Surface(
+                            color = colors.card.copy(alpha = 0.94f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .matchParentSize()
+                                .padding(2.dp)
                         ) {
-                            Text(stringResource(R.string.paused_title), style = MaterialTheme.typography.headlineMedium, color = colors.text)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Button(
-                                onClick = onTogglePause,
-                                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-                                modifier = Modifier.testTag("resume_game_button")
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.cd_resume))
+                                Text(stringResource(R.string.paused_title), style = MaterialTheme.typography.headlineMedium, color = colors.text)
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = onTogglePause,
+                                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                                    modifier = Modifier.testTag("resume_game_button")
+                                ) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.cd_resume))
+                                }
                             }
                         }
                     }
@@ -758,33 +766,35 @@ fun GameScreen(
                         val selectedIsEmpty = selectedCell in 0..80 && game.values[selectedCell] == 0
                         val selectedCandidatesMask = if (selectedIsEmpty) game.notes[selectedCell] else 0
                         val hasCellCandidates = game.notesMode && selectedCandidatesMask != 0
-                        for (row in 0..2) {
-                            Row(
-                                modifier = Modifier.width(gridWidth),
-                                horizontalArrangement = Arrangement.spacedBy(gridGap),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                for (col in 0..2) {
-                                    val d = row * 3 + col + 1
-                                    val isCandidate = hasCellCandidates && (selectedCandidatesMask and (1 shl (d - 1))) != 0
-                                    StarDigitTile(
-                                        digit = d,
-                                        digitStyle = settings.digitStyle,
-                                        remaining = remainingCounts[d].coerceAtLeast(0),
-                                        notesMode = game.notesMode,
-                                        isCandidate = isCandidate,
-                                        dimAsNonCandidate = hasCellCandidates && !isCandidate,
-                                        selected = settings.inputMethod == InputMethod.DIGIT_FIRST && selectedDigitFirst == d,
-                                        enabled = controlsEnabled,
-                                        onClick = {
-                                            if (settings.inputMethod == InputMethod.DIGIT_FIRST) {
-                                                selectedDigitFirst = if (selectedDigitFirst == d) null else d
-                                            } else {
-                                                onEnterDigit(d)
-                                            }
-                                        },
-                                        modifier = Modifier.size(keySize)
-                                    )
+                        KeepLeftToRight {
+                            for (row in 0..2) {
+                                Row(
+                                    modifier = Modifier.width(gridWidth),
+                                    horizontalArrangement = Arrangement.spacedBy(gridGap),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    for (col in 0..2) {
+                                        val d = row * 3 + col + 1
+                                        val isCandidate = hasCellCandidates && (selectedCandidatesMask and (1 shl (d - 1))) != 0
+                                        StarDigitTile(
+                                            digit = d,
+                                            digitStyle = settings.digitStyle,
+                                            remaining = remainingCounts[d].coerceAtLeast(0),
+                                            notesMode = game.notesMode,
+                                            isCandidate = isCandidate,
+                                            dimAsNonCandidate = hasCellCandidates && !isCandidate,
+                                            selected = settings.inputMethod == InputMethod.DIGIT_FIRST && selectedDigitFirst == d,
+                                            enabled = controlsEnabled,
+                                            onClick = {
+                                                if (settings.inputMethod == InputMethod.DIGIT_FIRST) {
+                                                    selectedDigitFirst = if (selectedDigitFirst == d) null else d
+                                                } else {
+                                                    onEnterDigit(d)
+                                                }
+                                            },
+                                            modifier = Modifier.size(keySize)
+                                        )
+                                    }
                                 }
                             }
                         }

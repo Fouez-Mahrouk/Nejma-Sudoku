@@ -266,36 +266,38 @@ fun LessonDetailView(
                 border = BorderStroke(1.5.dp, colors.cobalt.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                LessonMiniBoard(
-                    lesson = lesson,
-                    step = step,
-                    pulseAlpha = if (step.kind == LessonStepKind.WATCH) pulse else 1f,
-                    interactive = step.kind == LessonStepKind.TRY && !trySolved,
-                    selectedCell = if (step.kind == LessonStepKind.TRY) trySelectedCell else null,
-                    solvedTryCells = if (step.kind == LessonStepKind.TRY && trySolved) lesson.tryTask.targetCells else emptySet(),
-                    placedOverride = if (step.kind == LessonStepKind.TRY && trySolved && lesson.tryTask.targetDigit != null) {
-                        lesson.tryTask.targetCells.firstOrNull()?.let { mapOf(it to lesson.tryTask.targetDigit) }.orEmpty()
-                    } else emptyMap(),
-                    onCellTap = { cellIdx ->
-                        if (step.kind != LessonStepKind.TRY || trySolved) return@LessonMiniBoard
-                        trySelectedCell = cellIdx
-                        val task = lesson.tryTask
-                        if (cellIdx in task.targetCells) {
-                            if (task.targetDigit == null) {
-                                trySolved = true
-                                tryFeedback = task.successText
-                                onUpdateState(LessonMasteryState.PRACTICED)
+                KeepLeftToRight {
+                    LessonMiniBoard(
+                        lesson = lesson,
+                        step = step,
+                        pulseAlpha = if (step.kind == LessonStepKind.WATCH) pulse else 1f,
+                        interactive = step.kind == LessonStepKind.TRY && !trySolved,
+                        selectedCell = if (step.kind == LessonStepKind.TRY) trySelectedCell else null,
+                        solvedTryCells = if (step.kind == LessonStepKind.TRY && trySolved) lesson.tryTask.targetCells else emptySet(),
+                        placedOverride = if (step.kind == LessonStepKind.TRY && trySolved && lesson.tryTask.targetDigit != null) {
+                            lesson.tryTask.targetCells.firstOrNull()?.let { mapOf(it to lesson.tryTask.targetDigit) }.orEmpty()
+                        } else emptyMap(),
+                        onCellTap = { cellIdx ->
+                            if (step.kind != LessonStepKind.TRY || trySolved) return@LessonMiniBoard
+                            trySelectedCell = cellIdx
+                            val task = lesson.tryTask
+                            if (cellIdx in task.targetCells) {
+                                if (task.targetDigit == null) {
+                                    trySolved = true
+                                    tryFeedback = task.successText
+                                    onUpdateState(LessonMasteryState.PRACTICED)
+                                } else {
+                                    tryFeedback = tryRightSquareMsg
+                                }
                             } else {
-                                tryFeedback = tryRightSquareMsg
+                                tryFeedback = tryWrongSquareFmt.format(task.hintText)
                             }
-                        } else {
-                            tryFeedback = tryWrongSquareFmt.format(task.hintText)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp)
-                )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp)
+                    )
+                }
             }
 
             // Active step panel

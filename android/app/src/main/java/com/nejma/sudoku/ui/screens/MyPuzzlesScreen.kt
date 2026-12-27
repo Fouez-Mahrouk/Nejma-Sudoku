@@ -144,6 +144,7 @@ private val LEVEL_GROUP_ORDER = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyPuzzlesScreen(
+    notedPuzzleIds: Set<String>,
     items: List<LibraryPuzzle>,
     gameHistory: List<GameHistoryEntry> = emptyList(),
     undoEvent: UndoDeleteLibraryEvent?,
@@ -170,6 +171,7 @@ fun MyPuzzlesScreen(
     var sortMode by remember { mutableStateOf(MyPuzzlesSort.DATE_NEWEST) }
     var statusFilter by remember { mutableStateOf<GameStatus?>(null) }
     var levelFilter by remember { mutableStateOf<String?>(null) }
+    var withNoteOnly by remember { mutableStateOf(false) }
     var expandedGroupKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var pendingResetItem by remember { mutableStateOf<LibraryPuzzle?>(null) }
     val unratedLabel = stringResource(R.string.my_puzzles_unrated)
@@ -188,7 +190,7 @@ fun MyPuzzlesScreen(
         }
     }
 
-    val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter) {
+    val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter, withNoteOnly, notedPuzzleIds) {
         val byStatus = if (statusFilter == null) {
             resolvedItems
         } else if (statusFilter == GameStatus.SOLVED) {
@@ -203,9 +205,10 @@ fun MyPuzzlesScreen(
                 (if (it.item.puzzle.isUnrated) "UNRATED" else it.item.puzzle.difficulty.name) == levelFilter
             }
         }
+        val byNote = if (withNoteOnly) byLevel.filter { it.item.puzzle.id in notedPuzzleIds } else byLevel
         when (sortMode) {
-            MyPuzzlesSort.DATE_NEWEST -> byLevel.sortedByDescending { it.createdAtMillis }
-            MyPuzzlesSort.DATE_OLDEST -> byLevel.sortedBy { it.createdAtMillis }
+            MyPuzzlesSort.DATE_NEWEST -> byNote.sortedByDescending { it.createdAtMillis }
+            MyPuzzlesSort.DATE_OLDEST -> byNote.sortedBy { it.createdAtMillis }
         }
     }
 
@@ -469,6 +472,19 @@ fun MyPuzzlesScreen(
                             }
                         }
                     )
+                    FilterChip(
+                        selected = withNoteOnly,
+                        onClick = {
+                            withNoteOnly = !withNoteOnly
+                            if (withNoteOnly) {
+                                expandedGroupKeys = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
+                            }
+                        },
+                        label = { Text(stringResource(R.string.my_puzzles_filter_with_note)) },
+                        colors = chipColors,
+                        border = chipBorder,
+                        modifier = Modifier.testTag("filter_chip_with_note")
+                    )
                 }
 
                 if (filteredItems.isEmpty()) {
@@ -505,6 +521,7 @@ fun MyPuzzlesScreen(
                                 onClick = {
                                     statusFilter = null
                                     levelFilter = null
+                                    withNoteOnly = false
                                 },
                                 modifier = Modifier.testTag("my_puzzles_clear_filter_button")
                             ) {

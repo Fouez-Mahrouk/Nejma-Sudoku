@@ -167,6 +167,8 @@ fun WorkshopScreen(
 
             // Appearance card
             SettingsSectionCard(title = stringResource(R.string.section_appearance)) {
+                LanguageSetting()
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.theme_label), style = MaterialTheme.typography.labelLarge, color = colors.text)
                     FlowRow(

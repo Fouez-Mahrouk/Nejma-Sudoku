@@ -95,6 +95,10 @@ import com.nejma.sudoku.ui.theme.NejmaTheme
 import com.nejma.sudoku.viewmodel.NejmaViewModel
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.nejma.sudoku.data.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -342,6 +346,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
         ) {
             MyPuzzlesScreen(
                 items = state.myPuzzles,
+                notedPuzzleIds = state.notes.keys,
                 gameHistory = state.gameHistory,
                 undoEvent = state.undoDeleteEvent,
                 showMosaicBackground = state.settings.decorativeFrame,

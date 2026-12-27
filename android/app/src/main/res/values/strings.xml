@@ -1,6 +1,6 @@
 <resources>
     <!-- App & Navigation -->
-    <string name="app_name">Nejma Sudoku</string>
+    <string name="app_name" translatable="false">Nejma Sudoku</string>
     <string name="app_tagline">Eight-pointed calm</string>
     <string name="tab_courtyard">Courtyard</string>
     <string name="tab_academy">Academy</string>
@@ -23,7 +23,7 @@
     <string name="action_previous">Previous</string>
     <string name="action_next_step">Next Step</string>
     <string name="action_reset_all">Reset all</string>
-    <string name="action_start_random">Start Random</string>
+    <string name="action_start_random" translatable="false">Start Random</string>
     <string name="action_import">Import</string>
     <string name="action_export">Export</string>
 
@@ -37,19 +37,19 @@
     <string name="pts_plus">+%1$d</string>
 
     <!-- Courtyard -->
-    <string name="daily_puzzle">Daily Puzzle</string>
+    <string name="daily_puzzle" translatable="false">Daily Puzzle</string>
     <string name="daily_streak_cd">Daily streak</string>
     <plurals name="streak_days">
         <item quantity="one">day</item>
         <item quantity="other">days</item>
     </plurals>
-    <string name="streak_label">Day Streak</string>
+    <string name="streak_label" translatable="false">Day Streak</string>
     <string name="today_label">Today: %1$s · %2$s</string>
     <string name="today_label_percent">Today: %1$s · %2$s (%3$d%%)</string>
     <string name="today_label_done">Today: %1$s · %2$s ✓</string>
     <string name="today_label_revealed">Today: %1$s · %2$s · R</string>
     <string name="continue_game">Continue</string>
-    <string name="replay_daily">Start a new puzzle</string>
+    <string name="replay_daily">Replay today\'s puzzle</string>
     <string name="begin_today_tile">Start today\'s puzzle</string>
     <string name="seeded_from_today">Seeded from today\'s date</string>
     <string name="continue_subtitle">%1$s • %2$s (%3$s) • %4$d%%</string>
@@ -77,15 +77,15 @@
     <string name="stat_points">Points</string>
     <string name="stat_solved">Solved</string>
     <string name="stat_best_streak">Best streak</string>
-    <string name="surprise_modes_label">Modes</string>
-    <string name="surprise_levels_label">Levels</string>
-    <string name="surprise_pick_validation">Pick at least one mode and one level.</string>
+    <string name="surprise_modes_label" translatable="false">Modes</string>
+    <string name="surprise_levels_label" translatable="false">Levels</string>
+    <string name="surprise_pick_validation" translatable="false">Pick at least one mode and one level.</string>
     <string name="surprise_dialog_mode_subtitle">Choose a mode</string>
-    <string name="surprise_dialog_filter_subtitle">%1$s · Choose which game to open</string>
-    <string name="surprise_filter_unsolved">Unsolved</string>
-    <string name="surprise_filter_with_mistakes">With mistakes</string>
-    <string name="surprise_filter_with_hints">With hints</string>
-    <string name="surprise_filter_empty">No matching games in history yet.</string>
+    <string name="surprise_dialog_filter_subtitle" translatable="false">%1$s · Choose which game to open</string>
+    <string name="surprise_filter_unsolved" translatable="false">Unsolved</string>
+    <string name="surprise_filter_with_mistakes" translatable="false">With mistakes</string>
+    <string name="surprise_filter_with_hints" translatable="false">With hints</string>
+    <string name="surprise_filter_empty" translatable="false">No matching games in history yet.</string>
     <string name="crafting_unique_tile">Crafting unique tile…</string>
 
     <!-- Game Screen -->
@@ -97,7 +97,7 @@
     <string name="redo_label">Redo</string>
     <string name="erase_label">Erase</string>
     <string name="hint_label">Hint</string>
-    <string name="combos_label">Combos</string>
+    <string name="combos_label" translatable="false">Combos</string>
     <string name="menu_restart">Restart</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_share">Share</string>
@@ -118,22 +118,22 @@
     <string name="status_mistakes_part">Mistakes %1$d/3</string>
     <string name="status_mistakes_unlimited_part">Mistakes %1$d</string>
     <string name="status_hints_part">Hints %1$d</string>
-    <string name="status_mistakes_hints_time">Mistakes %1$d/3 · Hints %2$d · %3$s</string>
-    <string name="status_mistakes_hints">Mistakes %1$d/3 · Hints %2$d</string>
+    <string name="status_mistakes_hints_time" translatable="false">Mistakes %1$d/3 · Hints %2$d · %3$s</string>
+    <string name="status_mistakes_hints" translatable="false">Mistakes %1$d/3 · Hints %2$d</string>
     <string name="out_of_mistakes_title">Out of mistakes</string>
     <string name="restart_puzzle_button">Restart puzzle</string>
     <string name="game_gentle_note">Gentle note: that digit doesn\'t fit here.</string>
     <string name="killer_cage_banner">Cage %1$d (%2$d cells) · %3$d combos</string>
     <string name="cd_open_cage_combos">Open cage combinations</string>
-    <string name="cage_summary_title">Cage %1$d · %2$d cells</string>
+    <string name="cage_summary_title" translatable="false">Cage %1$d · %2$d cells</string>
     <string name="hint_gentle_nudge">First Clue</string>
     <string name="hint_tab_area">1. Area</string>
     <string name="hint_tab_technique">2. Technique</string>
     <string name="hint_tab_full_step">3. Full Step</string>
     <string name="hint_next_clue">Next clue</string>
-    <string name="hint_place_digit">Place %1$s</string>
+    <string name="hint_place_digit" translatable="false">Place %1$s</string>
     <string name="hint_apply">Apply</string>
-    <string name="hint_level_label">Hint %1$d/3</string>
+    <string name="hint_level_label" translatable="false">Hint %1$d/3</string>
     <string name="killer_combos_title">Cage %1$d in %2$d cells</string>
     <string name="killer_combos_placed">Already placed: %1$s</string>
     <string name="killer_combos_none">No combinations match the currently placed digits in this cage.</string>
@@ -159,8 +159,8 @@
     <string name="analyzer_incomplete_killer">Incomplete logical solve. For Killer, Cage Sum only detects the last empty cell in a cage; The 45 Rule, Innies and Outies, Cage Overlaps, and counted Cage Combinations steps are not implemented. Also missing: Naked/Hidden Quad, advanced fish/wings, Unique Rectangles, BUG+1, and chains/forcing chains.</string>
 
     <!-- Academy -->
-    <string name="academy_title">Academy</string>
-    <string name="academy_subtitle">%1$d open lessons · 5 sections &amp; Killer track</string>
+    <string name="academy_title" translatable="false">Academy</string>
+    <string name="academy_subtitle" translatable="false">%1$d open lessons · 5 sections &amp; Killer track</string>
     <string name="academy_mastered_count">%1$d/%2$d mastered</string>
     <string name="academy_learned_label">Learned: %1$d</string>
     <string name="academy_practiced_label">Practiced: %1$d</string>
@@ -178,7 +178,7 @@
     <string name="cd_back_academy">Back to Academy</string>
     <string name="cd_back_academy_doors">Back to Academy doors</string>
     <string name="cd_academy_door">%1$s track, %2$d of %3$d mastered</string>
-    <string name="cd_academy_door_last_used">%1$s track, last used, %2$d of %3$d mastered</string>
+    <string name="cd_academy_door_last_used" translatable="false">%1$s track, last used, %2$d of %3$d mastered</string>
     <string name="lesson_step_progress">%1$s · Step %2$d of 4</string>
     <string name="watch_pause_cue">Pause highlight cue</string>
     <string name="watch_play_cue">Play highlight cue</string>
@@ -198,13 +198,13 @@
 
     <!-- Wall -->
     <string name="wall_title">Wall</string>
-    <string name="wall_subtitle">Your daily mosaic gallery</string>
+    <string name="wall_subtitle" translatable="false">Your daily mosaic gallery</string>
     <string name="wall_mosaic_title">Ancient Cities</string>
     <string name="wall_rank_format">%1$s · %2$d lifetime pts</string>
     <string name="wall_glazed_count">%1$d/%2$d glazed</string>
     <string name="wall_next_tile_progress">Next: %1$s · %2$d pts needed</string>
     <string name="wall_all_tiles_unlocked">All %1$d tiles unlocked</string>
-    <string name="wall_missed_hint">Tap any empty slot to play a missed day for fewer points.</string>
+    <string name="wall_missed_hint" translatable="false">Tap any empty slot to play a missed day for fewer points.</string>
     <string name="wall_themes_title">Themes</string>
     <string name="wall_tile_styles_title">Tile Styles</string>
     <string name="wall_achievements_title">Achievements</string>
@@ -215,7 +215,7 @@
     <string name="hidden_tile_title">Hidden Tile</string>
     <string name="hidden_tile_desc">Discover by playing</string>
     <string name="cd_wall_tile_solved">%1$s tile, solved</string>
-    <string name="cd_wall_tile_today">Today\'s hidden tile, tap to play</string>
+    <string name="cd_wall_tile_today" translatable="false">Today\'s hidden tile, tap to play</string>
     <string name="cd_wall_tile_empty">Empty tile slot, tap to play missed day</string>
 
     <!-- My Puzzles Library -->
@@ -236,7 +236,7 @@
     <string name="cd_rename_puzzle">Rename puzzle</string>
     <string name="my_puzzles_filter_date_newest">Date: Newest</string>
     <string name="my_puzzles_filter_date_oldest">Date: Oldest</string>
-    <string name="my_puzzles_filter_level">Level</string>
+    <string name="my_puzzles_filter_level" translatable="false">Level</string>
     <string name="my_puzzles_filter_solved">Solved</string>
     <string name="my_puzzles_filter_unsolved">Unsolved</string>
     <string name="my_puzzles_filter_in_progress">In progress</string>
@@ -263,7 +263,7 @@
     <string name="workshop_subtitle">Tune your board, craft &amp; puzzles</string>
     <string name="section_appearance">Appearance</string>
     <string name="section_notes_play">Notes &amp; Play</string>
-    <string name="section_surprise_includes">Surprise me includes</string>
+    <string name="section_surprise_includes" translatable="false">Surprise me includes</string>
     <string name="fill_candidates_title">Fill candidates</string>
     <string name="fill_candidates_possible_only">Possible only</string>
     <string name="fill_candidates_all_1_to_9">All 1-9</string>
@@ -305,8 +305,8 @@
     <string name="haptics_subtitle">Subtle tactile tap when setting tiles</string>
     <string name="sound_title">Sound</string>
     <string name="sound_subtitle">Soft chime for placement and completion</string>
-    <string name="import_label">Import</string>
-    <string name="export_label">Export</string>
+    <string name="import_label" translatable="false">Import</string>
+    <string name="export_label" translatable="false">Export</string>
     <string name="import_export_desc">Load Regular (81-character or .sdm) and Killer (sum:cells) puzzles with automatic uniqueness verification.</string>
     <string name="open_import_export">Open Import / Export</string>
     <string name="import_export_dialog_title">Import &amp; Export</string>
@@ -321,8 +321,8 @@
     <string name="about_author">Made by Fouez Mahrouk</string>
     <string name="about_dominoes_title">Also by me: Dominoes</string>
     <string name="about_dominoes_subtitle">Tap to open on GitHub</string>   
-    <string name="about_dominoes_dialog_title">Dominoes</string>
-    <string name="about_dominoes_dialog_body">Placeholder link for Dominoes by Fouez Mahrouk. Replace the placeholder icon image and store URL before publishing.</string>
+    <string name="about_dominoes_dialog_title" translatable="false">Dominoes</string>
+    <string name="about_dominoes_dialog_body" translatable="false">Placeholder link for Dominoes by Fouez Mahrouk. Replace the placeholder icon image and store URL before publishing.</string>
     <string name="cd_open_dominoes">Open Dominoes placeholder</string>
     <string name="about_licenses">Licenses</string>
     <string name="about_licenses_fonts">Fonts</string>
@@ -353,4 +353,10 @@
     <string name="note_deleted">Note removed</string>
     <string name="cd_add_note">Write a note</string>
     <string name="cd_open_note">Open your note</string>
+    <string name="my_puzzles_filter_with_note">With note</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">Phone language</string>
+    <string name="language_reload_title">Reload the app?</string>
+    <string name="language_reload_body">The app reloads to change language. Your progress is kept.</string>
+    <string name="language_reload_yes">Yes</string>
 </resources>
