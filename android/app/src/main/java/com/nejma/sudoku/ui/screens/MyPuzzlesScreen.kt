@@ -1,5 +1,7 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.data.PuzzleLibrary
+import com.nejma.sudoku.data.ResolvedLibraryItem
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -116,13 +118,6 @@ private enum class MyPuzzlesSort {
     DATE_OLDEST
 }
 
-private data class ResolvedLibraryItem(
-    val item: LibraryPuzzle,
-    val status: GameStatus,
-    val createdAtMillis: Long,
-    val bestTimeSeconds: Long?,
-    val solvedBefore: Boolean
-)
 
 private data class LevelGroup(
     val key: String,
@@ -176,40 +171,17 @@ fun MyPuzzlesScreen(
     var pendingResetItem by remember { mutableStateOf<LibraryPuzzle?>(null) }
     val unratedLabel = stringResource(R.string.my_puzzles_unrated)
 
-    val resolvedItems = remember(items, gameHistory) {
-        items.map { item ->
-            val matched = gameHistory.firstOrNull { it.id == item.id }
-                ?: gameHistory.firstOrNull { it.puzzle.id == item.puzzle.id }
-            ResolvedLibraryItem(
-                item = item,
-                status = matched?.status ?: if (item.bestTimeSeconds != null) GameStatus.SOLVED else GameStatus.UNSOLVED,
-                createdAtMillis = matched?.createdAtMillis ?: item.importedAtMillis,
-                bestTimeSeconds = matched?.bestTimeSeconds ?: item.bestTimeSeconds,
-                solvedBefore = matched?.solvedBefore == true || matched?.status == GameStatus.SOLVED || item.bestTimeSeconds != null
-            )
-        }
-    }
+    val resolvedItems = remember(items, gameHistory) { PuzzleLibrary.resolve(items, gameHistory) }
 
     val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter, withNoteOnly, notedPuzzleIds) {
-        val byStatus = if (statusFilter == null) {
-            resolvedItems
-        } else if (statusFilter == GameStatus.SOLVED) {
-            resolvedItems.filter { it.status == GameStatus.SOLVED || it.solvedBefore }
-        } else {
-            resolvedItems.filter { it.status == statusFilter }
-        }
-        val byLevel = if (levelFilter == null) {
-            byStatus
-        } else {
-            byStatus.filter {
-                (if (it.item.puzzle.isUnrated) "UNRATED" else it.item.puzzle.difficulty.name) == levelFilter
-            }
-        }
-        val byNote = if (withNoteOnly) byLevel.filter { it.item.puzzle.id in notedPuzzleIds } else byLevel
-        when (sortMode) {
-            MyPuzzlesSort.DATE_NEWEST -> byNote.sortedByDescending { it.createdAtMillis }
-            MyPuzzlesSort.DATE_OLDEST -> byNote.sortedBy { it.createdAtMillis }
-        }
+        PuzzleLibrary.filter(
+            resolved = resolvedItems,
+            status = statusFilter,
+            level = levelFilter,
+            withNoteOnly = withNoteOnly,
+            notedPuzzleIds = notedPuzzleIds,
+            newestFirst = sortMode == MyPuzzlesSort.DATE_NEWEST
+        )
     }
 
     val levelGroups = remember(resolvedItems, filteredItems, unratedLabel) {

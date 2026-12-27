@@ -332,6 +332,19 @@ class NejmaStore(context: Context) {
         prefs.edit().putString(KEY_NOTES, obj.toString()).apply()
     }
 
+    /** Puzzles removed from My Puzzles. Their history stays so deleting can't earn points twice. */
+    fun loadHiddenPuzzles(): Set<String> {
+        val raw = prefs.getString(KEY_HIDDEN, null) ?: return emptySet()
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptySet()
+        return (0 until arr.length()).mapNotNullTo(LinkedHashSet()) { arr.optString(it, null) }
+    }
+
+    fun saveHiddenPuzzles(ids: Set<String>) {
+        val arr = JSONArray()
+        ids.forEach { arr.put(it) }
+        prefs.edit().putString(KEY_HIDDEN, arr.toString()).apply()
+    }
+
     fun saveDailyPuzzle(dateKey: String, puzzle: SudokuPuzzle) {
         prefs.edit().putString("${KEY_DAILY_PUZZLE_PREFIX}$dateKey", serializePuzzle(puzzle).toString()).apply()
     }
@@ -718,6 +731,9 @@ class NejmaStore(context: Context) {
         val notes = JSONObject()
         loadNotes().forEach { (id, note) -> notes.put(id, note) }
         root.put("notes", notes)
+        val hidden = JSONArray()
+        loadHiddenPuzzles().forEach { hidden.put(it) }
+        root.put("hidden", hidden)
         val settingsRaw = prefs.getString(KEY_SETTINGS, null)
         val profileRaw = prefs.getString(KEY_PROFILE, null)
         val libraryRaw = prefs.getString(KEY_LIBRARY, null)
@@ -772,6 +788,7 @@ class NejmaStore(context: Context) {
             }
             // A backup made before notes existed leaves current notes alone
             root.optJSONObject("notes")?.let { editor.putString(KEY_NOTES, it.toString()) }
+            root.optJSONArray("hidden")?.let { editor.putString(KEY_HIDDEN, it.toString()) }
             val daily = root.optJSONObject("daily")
             if (daily != null) {
                 prefs.all.keys.filter { isDailyKey(it) }.forEach { editor.remove(it) }
@@ -852,6 +869,7 @@ class NejmaStore(context: Context) {
         private const val KEY_LIBRARY = "my_puzzles_library"
         private const val KEY_GAME_RESULTS = "game_results"
         private const val KEY_NOTES = "puzzle_notes"
+        private const val KEY_HIDDEN = "hidden_puzzles"
         private const val KEY_GAME_HISTORY = "game_history_v1"
         private const val KEY_HISTORY_MIGRATED_V1 = "game_history_migrated_v1"
         private const val KEY_IMPORTS_REGRADED_V1 = "imports_regraded_v1"

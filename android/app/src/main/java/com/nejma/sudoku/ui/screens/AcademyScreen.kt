@@ -1,5 +1,6 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.ui.components.ScrollBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -109,14 +110,16 @@ fun AcademyScreen(
     val killerMastered = killerLessons.count { lessonStates[it.id] == LessonMasteryState.MASTERED }
 
     if (activeLesson != null) {
-        LessonDetailView(
-            lesson = activeLesson,
-            masteryState = lessonStates[activeLesson.id] ?: LessonMasteryState.NONE,
-            onBack = { onSelectLesson(null) },
-            onUpdateState = { newState -> onUpdateLessonState(activeLesson, newState) },
-            onRetakeLesson = { onRetakeLesson(activeLesson) },
-            onFinishLesson = { onCompleteLesson(activeLesson) }
-        )
+        ScrollBack(onBack = { onSelectLesson(null) }) {
+            LessonDetailView(
+                lesson = activeLesson,
+                masteryState = lessonStates[activeLesson.id] ?: LessonMasteryState.NONE,
+                onBack = { onSelectLesson(null) },
+                onUpdateState = { newState -> onUpdateLessonState(activeLesson, newState) },
+                onRetakeLesson = { onRetakeLesson(activeLesson) },
+                onFinishLesson = { onCompleteLesson(activeLesson) }
+            )
+        }
         return
     }
 
@@ -153,247 +156,249 @@ fun AcademyScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp)
-            .padding(top = 12.dp, bottom = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    ScrollBack(onBack = { selectedTrackName = null }, modifier = modifier) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 520.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                IconButton(
-                    onClick = { selectedTrackName = null },
-                    modifier = Modifier.testTag("academy_back_to_doors_button")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back_academy_doors),
-                        tint = colors.text
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(
-                            if (selectedTrack == AcademyTrack.REGULAR) R.string.regular_track_header
-                            else R.string.killer_track_header
-                        ),
-                        style = MaterialTheme.typography.displaySmall,
-                        color = colors.text
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.academy_mastered_count,
-                            if (selectedTrack == AcademyTrack.REGULAR) regularMastered else killerMastered,
-                            if (selectedTrack == AcademyTrack.REGULAR) regularLessons.size else killerLessons.size
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
-                }
-            }
-
-            if (selectedTrack == AcademyTrack.REGULAR) {
-                val practicedCount = regularLessons.count { lessonStates[it.id] == LessonMasteryState.PRACTICED }
-                val learnedCount = regularLessons.count { lessonStates[it.id] == LessonMasteryState.LEARNED }
-                val regularProgress = if (regularLessons.isEmpty()) 0f else regularMastered.toFloat() / regularLessons.size.toFloat()
-                val rankTitle = if (regularMastered >= regularLessons.size) {
-                    "Architect"
-                } else {
-                    AcademyLessons.rankFor(regularMastered).first
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = colors.card,
-                    border = BorderStroke(1.dp, colors.borderSubtle),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                KhatamIcon(modifier = Modifier.size(22.dp), color = colors.accent, secondaryColor = colors.cobalt)
-                                Text(rankTitle, style = MaterialTheme.typography.titleLarge, color = colors.text)
-                            }
-                            Text(
-                                text = stringResource(R.string.academy_mastered_count, regularMastered, regularLessons.size),
-                                style = TabularDigitStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.accent)
-                            )
-                        }
-                        LinearProgressIndicator(
-                            progress = { regularProgress },
-                            color = colors.accent,
-                            trackColor = colors.tileEmpty,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
+                    IconButton(
+                        onClick = { selectedTrackName = null },
+                        modifier = Modifier.testTag("academy_back_to_doors_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back_academy_doors),
+                            tint = colors.text
                         )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.academy_learned_label, learnedCount),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.cobalt),
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-                            Text(
-                                stringResource(R.string.academy_practiced_label, practicedCount),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.text),
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-                            Text(
-                                stringResource(R.string.academy_mastered_label, regularMastered),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.accent)
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { showResetConfirm = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("reset_whole_route_button")
-                        ) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.reset_whole_route))
-                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(
+                                if (selectedTrack == AcademyTrack.REGULAR) R.string.regular_track_header
+                                else R.string.killer_track_header
+                            ),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = colors.text
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.academy_mastered_count,
+                                if (selectedTrack == AcademyTrack.REGULAR) regularMastered else killerMastered,
+                                if (selectedTrack == AcademyTrack.REGULAR) regularLessons.size else killerLessons.size
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
                     }
                 }
 
-                var globalIdx = 0
-                AcademyLessons.MAIN_SECTIONS.forEachIndexed { secIdx, section ->
-                    val lessons = AcademyLessons.BY_SECTION[section].orEmpty()
-                    val secMastered = lessons.count { lessonStates[it.id] == LessonMasteryState.MASTERED }
+                if (selectedTrack == AcademyTrack.REGULAR) {
+                    val practicedCount = regularLessons.count { lessonStates[it.id] == LessonMasteryState.PRACTICED }
+                    val learnedCount = regularLessons.count { lessonStates[it.id] == LessonMasteryState.LEARNED }
+                    val regularProgress = if (regularLessons.isEmpty()) 0f else regularMastered.toFloat() / regularLessons.size.toFloat()
+                    val rankTitle = if (regularMastered >= regularLessons.size) {
+                        "Architect"
+                    } else {
+                        AcademyLessons.rankFor(regularMastered).first
+                    }
 
-                    SectionHeaderBanner(
-                        sectionNumber = secIdx + 1,
-                        section = section,
-                        masteredCount = secMastered,
-                        totalCount = lessons.size,
-                        accentColor = colors.cobalt
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.card,
+                        border = BorderStroke(1.dp, colors.borderSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    KhatamIcon(modifier = Modifier.size(22.dp), color = colors.accent, secondaryColor = colors.cobalt)
+                                    Text(rankTitle, style = MaterialTheme.typography.titleLarge, color = colors.text)
+                                }
+                                Text(
+                                    text = stringResource(R.string.academy_mastered_count, regularMastered, regularLessons.size),
+                                    style = TabularDigitStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.accent)
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { regularProgress },
+                                color = colors.accent,
+                                trackColor = colors.tileEmpty,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    stringResource(R.string.academy_learned_label, learnedCount),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.cobalt),
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.academy_practiced_label, practicedCount),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.text),
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.academy_mastered_label, regularMastered),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.accent)
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { showResetConfirm = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reset_whole_route_button")
+                            ) {
+                                Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.reset_whole_route))
+                            }
+                        }
+                    }
 
-                    lessons.forEachIndexed { localIdx, lesson ->
+                    var globalIdx = 0
+                    AcademyLessons.MAIN_SECTIONS.forEachIndexed { secIdx, section ->
+                        val lessons = AcademyLessons.BY_SECTION[section].orEmpty()
+                        val secMastered = lessons.count { lessonStates[it.id] == LessonMasteryState.MASTERED }
+
+                        SectionHeaderBanner(
+                            sectionNumber = secIdx + 1,
+                            section = section,
+                            masteredCount = secMastered,
+                            totalCount = lessons.size,
+                            accentColor = colors.cobalt
+                        )
+
+                        lessons.forEachIndexed { localIdx, lesson ->
+                            val state = lessonStates[lesson.id] ?: LessonMasteryState.NONE
+                            val alignEnd = globalIdx % 2 == 1
+                            WindingLessonNode(
+                                lesson = lesson,
+                                state = state,
+                                showConnector = localIdx > 0,
+                                alignEnd = alignEnd,
+                                routeColor = colors.cobalt,
+                                onClick = { onSelectLesson(lesson) }
+                            )
+                            globalIdx++
+                        }
+                    }
+                } else {
+                    val killerPracticed = killerLessons.count { lessonStates[it.id] == LessonMasteryState.PRACTICED }
+                    val killerLearned = killerLessons.count { lessonStates[it.id] == LessonMasteryState.LEARNED }
+                    val killerProgress = if (killerLessons.isEmpty()) 0f else killerMastered.toFloat() / killerLessons.size.toFloat()
+
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = colors.accent.copy(alpha = 0.14f).compositeOver(colors.card),
+                        border = BorderStroke(1.2.dp, colors.accent.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Outlined.GridView, contentDescription = null, tint = colors.text, modifier = Modifier.size(22.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.killer_track_header), style = MaterialTheme.typography.titleMedium, color = colors.text)
+                                        Text(AcademySection.KILLER_TRACK.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.academy_mastered_count, killerMastered, killerLessons.size),
+                                    style = TabularDigitStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.text)
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { killerProgress },
+                                color = colors.accent,
+                                trackColor = colors.tileEmpty,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    stringResource(R.string.academy_learned_label, killerLearned),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.cobalt),
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.academy_practiced_label, killerPracticed),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.text),
+                                    modifier = Modifier.padding(end = 8.dp)
+                                )
+                                Text(
+                                    stringResource(R.string.academy_mastered_label, killerMastered),
+                                    style = TabularDigitStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.text)
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { showResetKillerConfirm = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reset_killer_path_button")
+                            ) {
+                                Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.reset_killer_path))
+                            }
+                        }
+                    }
+
+                    killerLessons.forEachIndexed { idx, lesson ->
                         val state = lessonStates[lesson.id] ?: LessonMasteryState.NONE
-                        val alignEnd = globalIdx % 2 == 1
                         WindingLessonNode(
                             lesson = lesson,
                             state = state,
-                            showConnector = localIdx > 0,
-                            alignEnd = alignEnd,
-                            routeColor = colors.cobalt,
+                            showConnector = idx > 0,
+                            alignEnd = idx % 2 == 1,
+                            routeColor = colors.accent,
                             onClick = { onSelectLesson(lesson) }
                         )
-                        globalIdx++
                     }
-                }
-            } else {
-                val killerPracticed = killerLessons.count { lessonStates[it.id] == LessonMasteryState.PRACTICED }
-                val killerLearned = killerLessons.count { lessonStates[it.id] == LessonMasteryState.LEARNED }
-                val killerProgress = if (killerLessons.isEmpty()) 0f else killerMastered.toFloat() / killerLessons.size.toFloat()
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = colors.accent.copy(alpha = 0.14f).compositeOver(colors.card),
-                    border = BorderStroke(1.2.dp, colors.accent.copy(alpha = 0.55f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(Icons.Outlined.GridView, contentDescription = null, tint = colors.text, modifier = Modifier.size(22.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.killer_track_header), style = MaterialTheme.typography.titleMedium, color = colors.text)
-                                    Text(AcademySection.KILLER_TRACK.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                                }
-                            }
-                            Text(
-                                text = stringResource(R.string.academy_mastered_count, killerMastered, killerLessons.size),
-                                style = TabularDigitStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.text)
-                            )
-                        }
-                        LinearProgressIndicator(
-                            progress = { killerProgress },
-                            color = colors.accent,
-                            trackColor = colors.tileEmpty,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.academy_learned_label, killerLearned),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.cobalt),
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-                            Text(
-                                stringResource(R.string.academy_practiced_label, killerPracticed),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, color = colors.text),
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-                            Text(
-                                stringResource(R.string.academy_mastered_label, killerMastered),
-                                style = TabularDigitStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.text)
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { showResetKillerConfirm = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("reset_killer_path_button")
-                        ) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.reset_killer_path))
-                        }
-                    }
-                }
-
-                killerLessons.forEachIndexed { idx, lesson ->
-                    val state = lessonStates[lesson.id] ?: LessonMasteryState.NONE
-                    WindingLessonNode(
-                        lesson = lesson,
-                        state = state,
-                        showConnector = idx > 0,
-                        alignEnd = idx % 2 == 1,
-                        routeColor = colors.accent,
-                        onClick = { onSelectLesson(lesson) }
-                    )
                 }
             }
         }

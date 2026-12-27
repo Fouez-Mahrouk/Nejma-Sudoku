@@ -1,5 +1,9 @@
 package com.nejma.sudoku.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
 import com.nejma.sudoku.data.MAX_BACKUP_CHARS
 import com.nejma.sudoku.data.readTextBounded
 import android.content.ClipData
@@ -778,9 +782,24 @@ private fun SettingsSectionCard(
         border = BorderStroke(1.dp, colors.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = colors.text)
-            content()
+        // Sections start folded so the page stays short; open ones stay open while you move around
+        var expanded by rememberSaveable(title) { mutableStateOf(false) }
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = colors.text, modifier = Modifier.weight(1f))
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = colors.textSecondary
+                )
+            }
+            if (expanded) {
+                content()
+                Spacer(modifier = Modifier.height(4.dp))
+            }
         }
     }
 }

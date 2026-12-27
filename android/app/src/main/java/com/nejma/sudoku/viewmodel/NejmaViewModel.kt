@@ -1,5 +1,6 @@
 package com.nejma.sudoku.viewmodel
 
+import com.nejma.sudoku.data.PuzzleLibrary
 import com.nejma.sudoku.data.readTextBounded
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -117,8 +118,13 @@ data class NejmaUiState(
     val gameHistory: List<GameHistoryEntry> = emptyList(),
     val undoDeleteEvent: UndoDeleteLibraryEvent? = null,
     val wallDateKeys: List<String> = emptyList(),
-    val notes: Map<String, String> = emptyMap()
+    val notes: Map<String, String> = emptyMap(),
+    val hiddenPuzzles: Set<String> = emptySet()
 ) {
+    /** Everything My Puzzles lists: imports plus played puzzles. */
+    val libraryEntries: List<LibraryPuzzle>
+        get() = PuzzleLibrary.entries(myPuzzles, gameHistory, hiddenPuzzles)
+
     /** The stored streak only counts while the last daily solved is today's or yesterday's. */
     val displayStreak: Int
         get() {
@@ -205,7 +211,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 if (!isInBackground) refreshToday()
             }
         }
-        _uiState.update { it.copy(notes = store.loadNotes()) }
+        _uiState.update { it.copy(notes = store.loadNotes(), hiddenPuzzles = store.loadHiddenPuzzles()) }
         store.loadReadyPuzzles().forEach { RegularPuzzleCache.putIfNeeded(it) }
         warmRegularPuzzleCache()
         regradeExistingImportsOnce()
@@ -432,8 +438,9 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
         // Deduplicated existing pool: saved history + imported library for chosen mode, any level.
         val existingByKey = linkedMapOf<String, Any>()
+        val hidden = store.loadHiddenPuzzles()
         history
-            .filter { it.puzzle.mode == mode }
+            .filter { it.puzzle.mode == mode && it.puzzle.id !in hidden }
             .sortedByDescending { it.lastPlayedAtMillis }
             .forEach { entry ->
                 existingByKey.putIfAbsent(surpriseCandidateKey(entry.puzzle), entry)
@@ -609,6 +616,12 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playLibraryPuzzle(item: LibraryPuzzle) {
         _uiState.update { it.copy(showMyPuzzles = false) }
+        // A daily keeps its own saved state, so it is opened the way the calendar opens it
+        val dailyKey = item.puzzle.dailyDateKey
+        if (dailyKey != null && _uiState.value.myPuzzles.none { it.id == item.id }) {
+            openDailyCalendarDate(dailyKey)
+            return
+        }
         val unfinished = store.loadGameHistory()
             .filter { it.puzzle.id == item.puzzle.id && it.status == GameStatus.IN_PROGRESS }
             .maxByOrNull { it.lastPlayedAtMillis }
@@ -636,8 +649,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             bestTimeSeconds = null
         )
         val nextHistory = history.toMutableList().apply {
-            val idx = indexOfFirst { it.id == resetEntry.id }
-            if (idx != -1) removeAt(idx)
+            removeAll { it.id == resetEntry.id || it.puzzle.id == item.puzzle.id }
             add(0, resetEntry)
         }
         store.saveGameHistory(nextHistory)
@@ -680,23 +692,21 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteLibraryPuzzle(id: String) {
+        val entry = _uiState.value.libraryEntries.firstOrNull { it.id == id } ?: return
         val list = _uiState.value.myPuzzles
         val idx = list.indexOfFirst { it.id == id }
-        if (idx == -1) return
-        val removed = list[idx]
-        val next = list.toMutableList().apply { removeAt(idx) }
-        store.saveLibrary(next)
-        // A never-played record would keep offering the deleted puzzle in Surprise me.
-        store.saveGameHistory(
-            store.loadGameHistory().filterNot {
-                it.id == id && it.status == GameStatus.UNSOLVED && !it.solvedBefore
-            }
-        )
+        val next = list.filterNot { it.id == id }
+        if (idx != -1) store.saveLibrary(next)
+        val hidden = store.loadHiddenPuzzles() + entry.puzzle.id
+        store.saveHiddenPuzzles(hidden)
+        val continued = store.loadActiveGame()?.puzzle?.id == entry.puzzle.id
+        if (continued) store.saveActiveGame(null)
         _uiState.update {
             it.copy(
                 myPuzzles = next,
-                gameHistory = store.loadGameHistory(),
-                undoDeleteEvent = UndoDeleteLibraryEvent(++undoDeleteSeq, removed, idx)
+                hiddenPuzzles = hidden,
+                savedContinueGame = if (continued) null else it.savedContinueGame,
+                undoDeleteEvent = UndoDeleteLibraryEvent(++undoDeleteSeq, entry, idx)
             )
         }
     }
@@ -704,12 +714,14 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     fun undoDeleteLibraryPuzzle() {
         val evt = _uiState.value.undoDeleteEvent ?: return
         val next = _uiState.value.myPuzzles.toMutableList()
-        if (next.none { it.id == evt.entry.id }) {
-            val insertAt = evt.originalIndex.coerceIn(0, next.size)
-            next.add(insertAt, evt.entry)
+        // An index of -1 marks a played puzzle that was never an import
+        if (evt.originalIndex >= 0 && next.none { it.id == evt.entry.id }) {
+            next.add(evt.originalIndex.coerceIn(0, next.size), evt.entry)
             store.saveLibrary(next)
         }
-        _uiState.update { it.copy(myPuzzles = next, undoDeleteEvent = null) }
+        val hidden = store.loadHiddenPuzzles() - evt.entry.puzzle.id
+        store.saveHiddenPuzzles(hidden)
+        _uiState.update { it.copy(myPuzzles = next, hiddenPuzzles = hidden, undoDeleteEvent = null) }
     }
 
     fun clearUndoDeleteEvent() {
@@ -1829,6 +1841,12 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             else -> GameStatus.IN_PROGRESS
         }
         persistHistoryEntry(g, status = resolvedStatus, flush = flush)
+        // Playing a deleted puzzle again (a daily from the calendar) brings it back to the list
+        if (g.puzzle.id in _uiState.value.hiddenPuzzles) {
+            val hidden = store.loadHiddenPuzzles() - g.puzzle.id
+            store.saveHiddenPuzzles(hidden)
+            _uiState.update { it.copy(hiddenPuzzles = hidden) }
+        }
         val updatedHistory = store.loadGameHistory()
         _uiState.update { st ->
             st.copy(
@@ -2035,6 +2053,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 settings = settings,
                 profile = profile,
                 notes = store.loadNotes(),
+                hiddenPuzzles = store.loadHiddenPuzzles(),
                 myPuzzles = library,
                 gameHistory = migratedHistory,
                 todayDateKey = todayKey,

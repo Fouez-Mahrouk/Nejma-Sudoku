@@ -944,7 +944,7 @@ internal object AcademyPatternsData {
             id = "bug_plus_1",
             order = 29,
             section = AcademySection.WINGS_RECTANGLES,
-            title = "BUG+1",
+            title = "BUG+1 (Bivalue Universal Grave)",
             subtitle = "Binary Universal Grave breaker",
             techniqueTag = "BUG+1",
             rewardPoints = 155,

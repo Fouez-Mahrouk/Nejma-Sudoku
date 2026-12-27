@@ -1,17 +1,20 @@
 package com.nejma.sudoku
 
+import com.nejma.sudoku.ui.components.ScrollBack
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -204,23 +207,29 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                 }
             }
         ) { innerPadding ->
-            val transitionSpec: androidx.compose.animation.AnimatedContentTransitionScope<AppTab>.() -> androidx.compose.animation.ContentTransform = {
-                if (state.reducedMotion) {
-                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                } else {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+            val tabPager = rememberPagerState(initialPage = state.activeTab.ordinal) { AppTab.entries.size }
+            // Tapping the bar moves the pager; swiping the pager updates the bar
+            LaunchedEffect(state.activeTab) {
+                val target = state.activeTab.ordinal
+                if (tabPager.currentPage != target) {
+                    if (state.reducedMotion) tabPager.scrollToPage(target) else tabPager.animateScrollToPage(target)
+                }
+            }
+            LaunchedEffect(tabPager) {
+                snapshotFlow { tabPager.settledPage }.drop(1).collect { page ->
+                    vm.selectTab(AppTab.entries[page])
                 }
             }
 
-            AnimatedContent(
-                targetState = state.activeTab,
-                transitionSpec = transitionSpec,
-                label = "tab_switch",
+            HorizontalPager(
+                state = tabPager,
+                userScrollEnabled = state.activeLesson == null && state.activeGame == null,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .statusBarsPadding()
-            ) { tab ->
+            ) { page ->
+                val tab = AppTab.entries[page]
                 when (tab) {
                     AppTab.COURTYARD -> CourtyardScreen(
                         state = state,
@@ -247,32 +256,36 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                         killerScrollPos = killerAcademyScroll,
                         onKillerScrollPosChange = { killerAcademyScroll = it }
                     )
-                    AppTab.WALL -> WallScreen(
-                        state = state,
-                        onPlayWallDate = vm::startMissedDaily,
-                        onSelectThemePrize = vm::selectOrBuyThemePrize,
-                        onSelectTileStyle = vm::selectOrBuyTileStyle
-                    )
-                    AppTab.WORKSHOP -> WorkshopScreen(
-                        settings = state.settings,
-                        showImportExport = state.showImportExportDialog,
-                        importFeedback = state.importFeedback,
-                        isGradingImports = state.isGradingImports,
-                        importProgressDone = state.importProgressDone,
-                        importProgressTotal = state.importProgressTotal,
-                        exportText = state.lastExportText ?: vm.buildExportText(),
-                        onUpdateSettings = vm::updateSettings,
-                        onOpenImportExport = vm::openImportExport,
-                        onValidateImport = vm::validateAndImport,
-                        onImportUri = vm::importFromUri,
-                        onPlayImported = vm::playImportedPuzzle,
-                        onExportCopied = vm::markExported,
-                        onBuildBackupJson = vm::buildBackupJson,
-                        onBackupSaved = vm::onBackupSaved,
-                        onBackupFailed = vm::onBackupFailed,
-                        onRestoreBackup = vm::restoreBackupJson,
-                        onResetEverything = vm::resetEverything
-                    )
+                    AppTab.WALL -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
+                        WallScreen(
+                            state = state,
+                            onPlayWallDate = vm::startMissedDaily,
+                            onSelectThemePrize = vm::selectOrBuyThemePrize,
+                            onSelectTileStyle = vm::selectOrBuyTileStyle
+                        )
+                    }
+                    AppTab.WORKSHOP -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
+                        WorkshopScreen(
+                            settings = state.settings,
+                            showImportExport = state.showImportExportDialog,
+                            importFeedback = state.importFeedback,
+                            isGradingImports = state.isGradingImports,
+                            importProgressDone = state.importProgressDone,
+                            importProgressTotal = state.importProgressTotal,
+                            exportText = state.lastExportText ?: vm.buildExportText(),
+                            onUpdateSettings = vm::updateSettings,
+                            onOpenImportExport = vm::openImportExport,
+                            onValidateImport = vm::validateAndImport,
+                            onImportUri = vm::importFromUri,
+                            onPlayImported = vm::playImportedPuzzle,
+                            onExportCopied = vm::markExported,
+                            onBuildBackupJson = vm::buildBackupJson,
+                            onBackupSaved = vm::onBackupSaved,
+                            onBackupFailed = vm::onBackupFailed,
+                            onRestoreBackup = vm::restoreBackupJson,
+                            onResetEverything = vm::resetEverything
+                        )
+                    }
                 }
             }
         }
@@ -344,30 +357,32 @@ private fun NejmaRoot(vm: NejmaViewModel) {
             enter = if (state.reducedMotion) fadeIn(tween(0)) else fadeIn(tween(200)) + slideInVertically { it / 16 },
             exit = if (state.reducedMotion) fadeOut(tween(0)) else fadeOut(tween(160)) + slideOutVertically { it / 16 }
         ) {
-            MyPuzzlesScreen(
-                items = state.myPuzzles,
-                notedPuzzleIds = state.notes.keys,
-                gameHistory = state.gameHistory,
-                undoEvent = state.undoDeleteEvent,
-                showMosaicBackground = state.settings.decorativeFrame,
-                isGradingImports = state.isGradingImports,
-                importProgressDone = state.importProgressDone,
-                importProgressTotal = state.importProgressTotal,
-                exportTextProvider = vm::exportPuzzleText,
-                onBack = { vm.openMyPuzzles(false) },
-                onPlay = vm::playLibraryPuzzle,
-                onRename = vm::renameLibraryPuzzle,
-                onReset = vm::resetLibraryPuzzle,
-                onDelete = vm::deleteLibraryPuzzle,
-                onUndoDelete = vm::undoDeleteLibraryPuzzle,
-                onClearUndo = vm::clearUndoDeleteEvent,
-                onExported = {},
-                onOpenImport = {
-                    vm.openMyPuzzles(false)
-                    vm.selectTab(AppTab.WORKSHOP)
-                    vm.openImportExport(true)
-                }
-            )
+            ScrollBack(onBack = { vm.openMyPuzzles(false) }, aboveSystemBar = true) {
+                MyPuzzlesScreen(
+                    items = state.libraryEntries,
+                    notedPuzzleIds = state.notes.keys,
+                    gameHistory = state.gameHistory,
+                    undoEvent = state.undoDeleteEvent,
+                    showMosaicBackground = state.settings.decorativeFrame,
+                    isGradingImports = state.isGradingImports,
+                    importProgressDone = state.importProgressDone,
+                    importProgressTotal = state.importProgressTotal,
+                    exportTextProvider = vm::exportPuzzleText,
+                    onBack = { vm.openMyPuzzles(false) },
+                    onPlay = vm::playLibraryPuzzle,
+                    onRename = vm::renameLibraryPuzzle,
+                    onReset = vm::resetLibraryPuzzle,
+                    onDelete = vm::deleteLibraryPuzzle,
+                    onUndoDelete = vm::undoDeleteLibraryPuzzle,
+                    onClearUndo = vm::clearUndoDeleteEvent,
+                    onExported = {},
+                    onOpenImport = {
+                        vm.openMyPuzzles(false)
+                        vm.selectTab(AppTab.WORKSHOP)
+                        vm.openImportExport(true)
+                    }
+                )
+            }
         }
 
         // Full-screen Daily Calendar overlay
@@ -376,14 +391,16 @@ private fun NejmaRoot(vm: NejmaViewModel) {
             enter = if (state.reducedMotion) fadeIn(tween(0)) else fadeIn(tween(200)) + slideInVertically { it / 16 },
             exit = if (state.reducedMotion) fadeOut(tween(0)) else fadeOut(tween(160)) + slideOutVertically { it / 16 }
         ) {
-            DailyCalendarScreen(
-                todayDateKey = state.todayDateKey,
-                solvedDateKeys = state.profile.wallTiles.keys,
-                inProgressDateKeys = state.dailyInProgressKeys,
-                showMosaicBackground = state.settings.decorativeFrame,
-                onBack = { vm.openDailyCalendar(false) },
-                onSelectDate = vm::openDailyCalendarDate
-            )
+            ScrollBack(onBack = { vm.openDailyCalendar(false) }, aboveSystemBar = true) {
+                DailyCalendarScreen(
+                    todayDateKey = state.todayDateKey,
+                    solvedDateKeys = state.profile.wallTiles.keys,
+                    inProgressDateKeys = state.dailyInProgressKeys,
+                    showMosaicBackground = state.settings.decorativeFrame,
+                    onBack = { vm.openDailyCalendar(false) },
+                    onSelectDate = vm::openDailyCalendarDate
+                )
+            }
         }
 
         // Subtle loading veil while generating a fresh unique puzzle
