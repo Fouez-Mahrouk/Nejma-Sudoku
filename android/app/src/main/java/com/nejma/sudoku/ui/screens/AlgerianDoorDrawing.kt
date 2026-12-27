@@ -66,20 +66,25 @@ private fun archPath(left: Float, right: Float, springY: Float, bottom: Float): 
 }
 
 /** One door filling the whole space; each leaf opens on its own. */
-internal fun DrawScope.drawZellijDoor(p: DoorPalette, openLeft: Float, openRight: Float) {
+internal fun DrawScope.drawZellijDoor(
+    p: DoorPalette,
+    openLeft: Float,
+    openRight: Float,
+    topInset: Float = 0f // room for the camera notch: the wall fills it, the arch starts below
+) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
     val hair = 0.8.dp.toPx()
 
     // Whitewashed wall
-    drawRoundRect(p.plaster, Offset.Zero, Size(w, h), CornerRadius(6.dp.toPx()))
+    drawRect(p.plaster, Offset.Zero, Size(w, h))
 
     // Zellij bands on both sides and along the plinth
     val band = w * 0.12f
     val plinth = minOf(h * 0.06f, w * 0.085f)
-    drawTileColumn(p, w * 0.02f, band, h * 0.03f, h - plinth - h * 0.015f)
-    drawTileColumn(p, w * 0.98f - band, band, h * 0.03f, h - plinth - h * 0.015f)
+    drawTileColumn(p, w * 0.02f, band, h * 0.012f, h - plinth - h * 0.012f)
+    drawTileColumn(p, w * 0.98f - band, band, h * 0.012f, h - plinth - h * 0.012f)
     val tile = plinth * 0.8f
     val count = (w * 0.96f / tile).toInt().coerceAtLeast(1)
     val step = w * 0.96f / count
@@ -93,7 +98,7 @@ internal fun DrawScope.drawZellijDoor(p: DoorPalette, openLeft: Float, openRight
     val right = w * 0.83f
     val cx = w / 2f
     val radius = (right - left) / 2f
-    val springY = h * 0.035f + radius
+    val springY = topInset + h * 0.02f + radius
     val bottom = h - plinth - h * 0.012f
 
     // Wooden frame
@@ -168,7 +173,7 @@ private fun DrawScope.drawTileColumn(p: DoorPalette, x: Float, width: Float, top
     clipRect(x, top, x + width, bottom) {
         for (i in 0..count) {
             val edge = Offset(x + width / 2f, top + step * i)
-            drawPath(star8(edge, width * 0.17f), p.tileAccent)
+            if (i > 0 && i < count) drawPath(star8(edge, width * 0.17f), p.tileAccent)
             if (i == count) continue
             val c = Offset(x + width / 2f, top + step * (i + 0.5f))
             drawPath(star8(c, width * 0.40f), p.tileMain)

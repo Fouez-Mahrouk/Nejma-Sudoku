@@ -240,64 +240,66 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .safeTopPadding()
             ) { page ->
                 val tab = AppTab.entries[page]
-                when (tab) {
-                    AppTab.COURTYARD -> CourtyardScreen(
-                        state = state,
-                        onOpenDailyCalendar = { vm.openDailyCalendar(true) },
-                        onContinue = vm::continueSavedGame,
-                        onQuickStart = { mode -> vm.openQuickStartDialog(mode) },
-                        onSurpriseMe = vm::startSurpriseGame,
-                        onOpenMyPuzzles = { vm.openMyPuzzles(true) }
-                    )
-                    AppTab.ACADEMY -> AcademyScreen(
-                        lessonStates = state.profile.lessonStates,
-                        activeLesson = state.activeLesson,
-                        onSelectLesson = vm::openLesson,
-                        onUpdateLessonState = vm::updateLessonState,
-                        onRetakeLesson = vm::retakeLesson,
-                        onResetWholeRoute = vm::resetWholeAcademyRoute,
-                        onResetKillerTrack = vm::resetKillerTrack,
-                        onCompleteLesson = vm::completeLesson,
-                        reducedMotion = state.reducedMotion,
-                        lastUsedTrack = lastAcademyTrack,
-                        onLastUsedTrackChange = { lastAcademyTrackName = it.name },
-                        regularScrollPos = regularAcademyScroll,
-                        onRegularScrollPosChange = { regularAcademyScroll = it },
-                        killerScrollPos = killerAcademyScroll,
-                        onKillerScrollPosChange = { killerAcademyScroll = it }
-                    )
-                    AppTab.WALL -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
-                        WallScreen(
+                // The Academy pads its own inner screens so its door can reach the top edge
+                Box(modifier = if (tab == AppTab.ACADEMY) Modifier else Modifier.safeTopPadding()) {
+                    when (tab) {
+                        AppTab.COURTYARD -> CourtyardScreen(
                             state = state,
-                            onPlayWallDate = vm::startMissedDaily,
-                            onSelectThemePrize = vm::selectOrBuyThemePrize,
-                            onSelectTileStyle = vm::selectOrBuyTileStyle
+                            onOpenDailyCalendar = { vm.openDailyCalendar(true) },
+                            onContinue = vm::continueSavedGame,
+                            onQuickStart = { mode -> vm.openQuickStartDialog(mode) },
+                            onSurpriseMe = vm::startSurpriseGame,
+                            onOpenMyPuzzles = { vm.openMyPuzzles(true) }
                         )
-                    }
-                    AppTab.WORKSHOP -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
-                        WorkshopScreen(
-                            settings = state.settings,
-                            showImportExport = state.showImportExportDialog,
-                            importFeedback = state.importFeedback,
-                            isGradingImports = state.isGradingImports,
-                            importProgressDone = state.importProgressDone,
-                            importProgressTotal = state.importProgressTotal,
-                            exportText = state.lastExportText ?: vm.buildExportText(),
-                            onUpdateSettings = vm::updateSettings,
-                            onOpenImportExport = vm::openImportExport,
-                            onValidateImport = vm::validateAndImport,
-                            onImportUri = vm::importFromUri,
-                            onPlayImported = vm::playImportedPuzzle,
-                            onExportCopied = vm::markExported,
-                            onBuildBackupJson = vm::buildBackupJson,
-                            onBackupSaved = vm::onBackupSaved,
-                            onBackupFailed = vm::onBackupFailed,
-                            onRestoreBackup = vm::restoreBackupJson,
-                            onResetEverything = vm::resetEverything
+                        AppTab.ACADEMY -> AcademyScreen(
+                            lessonStates = state.profile.lessonStates,
+                            activeLesson = state.activeLesson,
+                            onSelectLesson = vm::openLesson,
+                            onUpdateLessonState = vm::updateLessonState,
+                            onRetakeLesson = vm::retakeLesson,
+                            onResetWholeRoute = vm::resetWholeAcademyRoute,
+                            onResetKillerTrack = vm::resetKillerTrack,
+                            onCompleteLesson = vm::completeLesson,
+                            reducedMotion = state.reducedMotion,
+                            lastUsedTrack = lastAcademyTrack,
+                            onLastUsedTrackChange = { lastAcademyTrackName = it.name },
+                            regularScrollPos = regularAcademyScroll,
+                            onRegularScrollPosChange = { regularAcademyScroll = it },
+                            killerScrollPos = killerAcademyScroll,
+                            onKillerScrollPosChange = { killerAcademyScroll = it }
                         )
+                        AppTab.WALL -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
+                            WallScreen(
+                                state = state,
+                                onPlayWallDate = vm::startMissedDaily,
+                                onSelectThemePrize = vm::selectOrBuyThemePrize,
+                                onSelectTileStyle = vm::selectOrBuyTileStyle
+                            )
+                        }
+                        AppTab.WORKSHOP -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
+                            WorkshopScreen(
+                                settings = state.settings,
+                                showImportExport = state.showImportExportDialog,
+                                importFeedback = state.importFeedback,
+                                isGradingImports = state.isGradingImports,
+                                importProgressDone = state.importProgressDone,
+                                importProgressTotal = state.importProgressTotal,
+                                exportText = state.lastExportText ?: vm.buildExportText(),
+                                onUpdateSettings = vm::updateSettings,
+                                onOpenImportExport = vm::openImportExport,
+                                onValidateImport = vm::validateAndImport,
+                                onImportUri = vm::importFromUri,
+                                onPlayImported = vm::playImportedPuzzle,
+                                onExportCopied = vm::markExported,
+                                onBuildBackupJson = vm::buildBackupJson,
+                                onBackupSaved = vm::onBackupSaved,
+                                onBackupFailed = vm::onBackupFailed,
+                                onRestoreBackup = vm::restoreBackupJson,
+                                onResetEverything = vm::resetEverything
+                            )
+                        }
                     }
                 }
             }

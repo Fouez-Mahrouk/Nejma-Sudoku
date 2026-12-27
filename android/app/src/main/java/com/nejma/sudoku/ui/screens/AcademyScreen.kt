@@ -1,5 +1,6 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.ui.components.safeTopPadding
 import com.nejma.sudoku.ui.components.ScrollBack
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -110,7 +111,7 @@ fun AcademyScreen(
     val killerMastered = killerLessons.count { lessonStates[it.id] == LessonMasteryState.MASTERED }
 
     if (activeLesson != null) {
-        ScrollBack(onBack = { onSelectLesson(null) }) {
+        ScrollBack(onBack = { onSelectLesson(null) }, modifier = Modifier.safeTopPadding()) {
             LessonDetailView(
                 lesson = activeLesson,
                 masteryState = lessonStates[activeLesson.id] ?: LessonMasteryState.NONE,
@@ -156,7 +157,7 @@ fun AcademyScreen(
         }
     }
 
-    ScrollBack(onBack = { selectedTrackName = null }, modifier = modifier) {
+    ScrollBack(onBack = { selectedTrackName = null }, modifier = modifier.safeTopPadding()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

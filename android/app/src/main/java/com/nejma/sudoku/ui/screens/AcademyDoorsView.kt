@@ -1,5 +1,10 @@
 package com.nejma.sudoku.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -74,9 +78,13 @@ fun AcademyDoorsView(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().padding(8.dp)) {
+    // Height of the notification bar or camera notch, whichever is taller
+    val density = LocalDensity.current
+    val topInset = WindowInsets.statusBars.union(WindowInsets.displayCutout).getTop(density).toFloat()
+
+    Box(modifier = modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawZellijDoor(palette, openLeft = regularOpen.value, openRight = killerOpen.value)
+            drawZellijDoor(palette, openLeft = regularOpen.value, openRight = killerOpen.value, topInset = topInset)
         }
         // The wings must not swap sides in right-to-left languages.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
