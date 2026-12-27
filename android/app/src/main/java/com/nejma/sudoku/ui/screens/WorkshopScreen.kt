@@ -371,7 +371,7 @@ fun WorkshopScreen(
                 )
                 SettingsSwitchRow(
                     title = stringResource(R.string.limit_mistakes_title),
-                    subtitle = null,
+                    subtitle = stringResource(R.string.limit_mistakes_subtitle),
                     checked = settings.limitMistakes,
                     tag = "limit_mistakes_switch",
                     onCheckedChange = { v -> onUpdateSettings { it.copy(limitMistakes = v) } }

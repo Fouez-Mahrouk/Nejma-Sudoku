@@ -324,4 +324,11 @@
     </plurals>
     <string name="full_screen_title">ملء الشاشة</string>
     <string name="full_screen_subtitle">إخفاء شريط الإشعارات، اسحب من الأعلى لإظهاره</string>
+    <string name="limit_mistakes_subtitle">عند الإيقاف: أكثر من 3 أخطاء تمنحك نصف النقاط</string>
+    <string name="chip_newest">الأحدث</string>
+    <string name="chip_oldest">الأقدم</string>
+    <string name="chip_level">المستوى</string>
+    <string name="chip_status">الحالة</string>
+    <string name="chip_with_mistakes">بأخطاء</string>
+    <string name="chip_with_hints">بتلميحات</string>
 </resources>

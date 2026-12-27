@@ -315,4 +315,11 @@
     </plurals>
     <string name="full_screen_title">Pantalla completa</string>
     <string name="full_screen_subtitle">Oculta la barra de notificaciones; desliza desde arriba para verla</string>
+    <string name="limit_mistakes_subtitle">Desactivado: con más de 3 errores, el puzle da la mitad de puntos</string>
+    <string name="chip_newest">Recientes</string>
+    <string name="chip_oldest">Antiguos</string>
+    <string name="chip_level">Nivel</string>
+    <string name="chip_status">Estado</string>
+    <string name="chip_with_mistakes">Con errores</string>
+    <string name="chip_with_hints">Con pistas</string>
 </resources>

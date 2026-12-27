@@ -66,6 +66,7 @@ object NejmaProgressionConstants {
     // Tile n (1-based) costs 200 + 20 * (n - 1).
     // Tile 1 = 200, Tile 50 = 1,180, Tile 100 = 2,180, all 100 = 119,000.
     // -------------------------------------------------------------------------
+    const val MAX_UNPENALISED_MISTAKES: Int = 3
     const val WALL_TILE_COUNT: Int = 100
     const val WALL_FIRST_TILE_COST: Int = 200
     const val WALL_TILE_STEP_COST: Int = 20

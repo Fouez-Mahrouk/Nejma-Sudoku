@@ -315,4 +315,11 @@
     </plurals>
     <string name="full_screen_title">Plein écran</string>
     <string name="full_screen_subtitle">Masque la barre de notifications ; glissez depuis le haut pour la voir</string>
+    <string name="limit_mistakes_subtitle">Désactivé : au-delà de 3 erreurs, la grille rapporte la moitié des points</string>
+    <string name="chip_newest">Récentes</string>
+    <string name="chip_oldest">Anciennes</string>
+    <string name="chip_level">Niveau</string>
+    <string name="chip_status">État</string>
+    <string name="chip_with_mistakes">Avec erreurs</string>
+    <string name="chip_with_hints">Avec indices</string>
 </resources>

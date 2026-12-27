@@ -119,7 +119,8 @@ data class NejmaUiState(
     val undoDeleteEvent: UndoDeleteLibraryEvent? = null,
     val wallDateKeys: List<String> = emptyList(),
     val notes: Map<String, String> = emptyMap(),
-    val hiddenPuzzles: Set<String> = emptySet()
+    val hiddenPuzzles: Set<String> = emptySet(),
+    val gameResults: List<GameResult> = emptyList()
 ) {
     /** Everything My Puzzles lists: imports plus played puzzles. */
     val libraryEntries: List<LibraryPuzzle>
@@ -211,7 +212,13 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 if (!isInBackground) refreshToday()
             }
         }
-        _uiState.update { it.copy(notes = store.loadNotes(), hiddenPuzzles = store.loadHiddenPuzzles()) }
+        _uiState.update {
+            it.copy(
+                notes = store.loadNotes(),
+                hiddenPuzzles = store.loadHiddenPuzzles(),
+                gameResults = store.loadGameResults()
+            )
+        }
         store.loadReadyPuzzles().forEach { RegularPuzzleCache.putIfNeeded(it) }
         warmRegularPuzzleCache()
         regradeExistingImportsOnce()
@@ -1588,6 +1595,32 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         finishGame(updated, GameOutcome.REVEALED)
     }
 
+    /**
+     * The difference between a clean solve's value and what this puzzle has paid so far.
+     * Zero unless this solve is clean, an earlier one was not, and the solution was never revealed.
+     * Once paid, the total equals the clean value, so it can't be collected twice.
+     */
+    private fun cleanRedemptionPoints(game: ActiveGameState): Int {
+        if (game.mistakes > 0 || game.hintsUsed > 0) return 0
+        val p = game.puzzle
+        val samePuzzleIds = store.loadGameHistory()
+            .filter { it.puzzle.mode == p.mode && it.puzzle.givens.contentEquals(p.givens) }
+            .mapTo(HashSet()) { it.puzzle.id }
+        samePuzzleIds.add(p.id)
+        val earlier = store.loadGameResults().filter { it.puzzleId in samePuzzleIds }
+        if (earlier.none { it.outcome == GameOutcome.SOLVED }) return 0
+        if (earlier.any { it.outcome == GameOutcome.REVEALED }) return 0
+        val cleanValue = NejmaProgressionConstants.calculateSolvePoints(
+            difficulty = if (p.isUnrated) Difficulty.EASY else p.difficulty,
+            hintsUsed = 0,
+            mistakes = 0,
+            isDaily = false,
+            isReplayOrPastDaily = false,
+            outcome = GameOutcome.SOLVED
+        )
+        return (cleanValue - earlier.sumOf { it.pointsEarned }).coerceAtLeast(0)
+    }
+
     fun finishGame(game: ActiveGameState, outcome: GameOutcome) {
         val st = _uiState.value
         if (game.isFinished || game.sessionId in finishedSessionIds || st.winSummary != null) {
@@ -1642,7 +1675,10 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                         isDaily = isDaily,
                         isReplayOrPastDaily = isReplayOrPastDaily,
                         outcome = outcome
-                    )
+                    ).let {
+                        // Only possible with the mistake limit off, where guessing is free
+                        if (finishedGame.mistakes > NejmaProgressionConstants.MAX_UNPENALISED_MISTAKES) it / 2 else it
+                    }
                 }
 
                 if (isDaily && p.dailyDateKey != null) {
@@ -1700,6 +1736,16 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 earned = 0
             }
 
+            // A first clean solve (no hint, no mistake) of an already solved puzzle pays the rest, once
+            val redeemed = cleanRedemptionPoints(finishedGame)
+            if (redeemed > 0) {
+                earned = redeemed
+                prof = withUpdatedWallTileCount(
+                    prof.copy(points = prof.points + redeemed, lifetimePoints = prof.lifetimePoints + redeemed)
+                )
+                store.saveProfile(prof)
+            }
+
             // Update best time if this puzzle belongs to My Puzzles library
             val libMatchIdx = updatedLib.indexOfFirst { it.puzzle.id == p.id }
             if (libMatchIdx != -1) {
@@ -1726,6 +1772,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 finishedAtMillis = System.currentTimeMillis()
             )
         )
+        _uiState.update { it.copy(gameResults = store.loadGameResults()) }
 
         // Persist terminal status in game history (SOLVED by player, FINISHED via Solve)
         val terminalStatus = if (outcome == GameOutcome.SOLVED) GameStatus.SOLVED else GameStatus.FINISHED
@@ -2054,6 +2101,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
                 profile = profile,
                 notes = store.loadNotes(),
                 hiddenPuzzles = store.loadHiddenPuzzles(),
+                gameResults = store.loadGameResults(),
                 myPuzzles = library,
                 gameHistory = migratedHistory,
                 todayDateKey = todayKey,

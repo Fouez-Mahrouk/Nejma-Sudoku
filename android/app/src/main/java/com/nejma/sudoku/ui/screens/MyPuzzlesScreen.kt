@@ -1,5 +1,7 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.data.GameResult
+import androidx.compose.ui.text.style.TextOverflow
 import com.nejma.sudoku.ui.components.safeTopPadding
 import com.nejma.sudoku.data.PuzzleLibrary
 import com.nejma.sudoku.data.ResolvedLibraryItem
@@ -140,6 +142,7 @@ private val LEVEL_GROUP_ORDER = listOf(
 @Composable
 fun MyPuzzlesScreen(
     notedPuzzleIds: Set<String>,
+    gameResults: List<GameResult>,
     items: List<LibraryPuzzle>,
     gameHistory: List<GameHistoryEntry> = emptyList(),
     undoEvent: UndoDeleteLibraryEvent?,
@@ -167,20 +170,26 @@ fun MyPuzzlesScreen(
     var statusFilter by remember { mutableStateOf<GameStatus?>(null) }
     var levelFilter by remember { mutableStateOf<String?>(null) }
     var withNoteOnly by remember { mutableStateOf(false) }
+    var withMistakesOnly by remember { mutableStateOf(false) }
+    var withHintsOnly by remember { mutableStateOf(false) }
     var expandedGroupKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var pendingResetItem by remember { mutableStateOf<LibraryPuzzle?>(null) }
     val unratedLabel = stringResource(R.string.my_puzzles_unrated)
 
-    val resolvedItems = remember(items, gameHistory) { PuzzleLibrary.resolve(items, gameHistory) }
+    val resolvedItems = remember(items, gameHistory, gameResults) {
+        PuzzleLibrary.resolve(items, gameHistory, gameResults)
+    }
 
-    val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter, withNoteOnly, notedPuzzleIds) {
+    val filteredItems = remember(resolvedItems, sortMode, statusFilter, levelFilter, withNoteOnly, withMistakesOnly, withHintsOnly, notedPuzzleIds) {
         PuzzleLibrary.filter(
             resolved = resolvedItems,
             status = statusFilter,
             level = levelFilter,
             withNoteOnly = withNoteOnly,
             notedPuzzleIds = notedPuzzleIds,
-            newestFirst = sortMode == MyPuzzlesSort.DATE_NEWEST
+            newestFirst = sortMode == MyPuzzlesSort.DATE_NEWEST,
+            withMistakesOnly = withMistakesOnly,
+            withHintsOnly = withHintsOnly
         )
     }
 
@@ -398,8 +407,8 @@ fun MyPuzzlesScreen(
             } else {
                 // Three dropdown filters; choosing an entry applies it at once
                 val dateOptions = listOf(
-                    MyPuzzlesSort.DATE_NEWEST to stringResource(R.string.my_puzzles_filter_date_newest),
-                    MyPuzzlesSort.DATE_OLDEST to stringResource(R.string.my_puzzles_filter_date_oldest)
+                    MyPuzzlesSort.DATE_NEWEST to stringResource(R.string.chip_newest),
+                    MyPuzzlesSort.DATE_OLDEST to stringResource(R.string.chip_oldest)
                 )
                 val levelOptions: List<Pair<String?, String>> =
                     listOf<Pair<String?, String>>(null to stringResource(R.string.my_puzzles_all_levels)) +
@@ -412,51 +421,65 @@ fun MyPuzzlesScreen(
                     GameStatus.IN_PROGRESS to stringResource(R.string.my_puzzles_filter_in_progress),
                     GameStatus.FINISHED to stringResource(R.string.my_puzzles_filter_finished)
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Two rows of three, all visible without scrolling
+                val allNoted = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    FilterDropdown(
-                        options = dateOptions, selected = sortMode, highlighted = false,
-                        colors = chipColors, border = chipBorder, tag = "filter_chip_date",
-                        onSelect = { sortMode = it }
-                    )
-                    FilterDropdown(
-                        options = levelOptions, selected = levelFilter, highlighted = levelFilter != null,
-                        colors = chipColors, border = chipBorder, tag = "filter_chip_level",
-                        onSelect = { chosen ->
-                            levelFilter = chosen
-                            // Open the chosen level so its puzzles show straight away
-                            if (chosen != null) expandedGroupKeys = listOf(chosen)
-                        }
-                    )
-                    FilterDropdown(
-                        options = statusOptions, selected = statusFilter, highlighted = statusFilter != null,
-                        colors = chipColors, border = chipBorder, tag = "filter_chip_status",
-                        onSelect = { chosen ->
-                            statusFilter = chosen
-                            if (chosen != null) {
-                                expandedGroupKeys = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterDropdown(
+                            options = dateOptions, selected = sortMode, highlighted = false,
+                            colors = chipColors, border = chipBorder, tag = "filter_chip_date",
+                            modifier = Modifier.weight(1f),
+                            chipText = null,
+                            onSelect = { sortMode = it }
+                        )
+                        FilterDropdown(
+                            options = levelOptions, selected = levelFilter, highlighted = levelFilter != null,
+                            colors = chipColors, border = chipBorder, tag = "filter_chip_level",
+                            modifier = Modifier.weight(1f),
+                            chipText = if (levelFilter == null) stringResource(R.string.chip_level) else null,
+                            onSelect = { chosen ->
+                                levelFilter = chosen
+                                // Open the chosen level so its puzzles show straight away
+                                if (chosen != null) expandedGroupKeys = listOf(chosen)
                             }
-                        }
-                    )
-                    FilterChip(
-                        selected = withNoteOnly,
-                        onClick = {
-                            withNoteOnly = !withNoteOnly
-                            if (withNoteOnly) {
-                                expandedGroupKeys = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
+                        )
+                        FilterDropdown(
+                            options = statusOptions, selected = statusFilter, highlighted = statusFilter != null,
+                            colors = chipColors, border = chipBorder, tag = "filter_chip_status",
+                            modifier = Modifier.weight(1f),
+                            chipText = if (statusFilter == null) stringResource(R.string.chip_status) else null,
+                            onSelect = { chosen ->
+                                statusFilter = chosen
+                                if (chosen != null) expandedGroupKeys = allNoted
                             }
-                        },
-                        label = { Text(stringResource(R.string.my_puzzles_filter_with_note)) },
-                        colors = chipColors,
-                        border = chipBorder,
-                        modifier = Modifier.testTag("filter_chip_with_note")
-                    )
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            Triple(R.string.my_puzzles_filter_with_note, withNoteOnly, "filter_chip_with_note"),
+                            Triple(R.string.chip_with_mistakes, withMistakesOnly, "filter_chip_with_mistakes"),
+                            Triple(R.string.chip_with_hints, withHintsOnly, "filter_chip_with_hints")
+                        ).forEachIndexed { index, (label, on, tag) ->
+                            FilterChip(
+                                selected = on,
+                                onClick = {
+                                    when (index) {
+                                        0 -> withNoteOnly = !on
+                                        1 -> withMistakesOnly = !on
+                                        else -> withHintsOnly = !on
+                                    }
+                                    if (!on) expandedGroupKeys = allNoted
+                                },
+                                label = { ChipLabel(stringResource(label)) },
+                                colors = chipColors,
+                                border = chipBorder,
+                                modifier = Modifier.weight(1f).testTag(tag)
+                            )
+                        }
+                    }
                 }
 
                 if (filteredItems.isEmpty()) {
@@ -494,6 +517,8 @@ fun MyPuzzlesScreen(
                                     statusFilter = null
                                     levelFilter = null
                                     withNoteOnly = false
+                                    withMistakesOnly = false
+                                    withHintsOnly = false
                                 },
                                 modifier = Modifier.testTag("my_puzzles_clear_filter_button")
                             ) {
@@ -944,17 +969,19 @@ private fun <T> FilterDropdown(
     colors: SelectableChipColors,
     border: BorderStroke,
     tag: String,
+    modifier: Modifier,
+    chipText: String?,
     onSelect: (T) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier) {
         FilterChip(
             selected = highlighted,
             onClick = { open = true },
-            label = { Text(options.firstOrNull { it.first == selected }?.second.orEmpty() + "  \u25BE") },
+            label = { ChipLabel((chipText ?: options.firstOrNull { it.first == selected }?.second.orEmpty()) + " \u25BE") },
             colors = colors,
             border = border,
-            modifier = Modifier.testTag(tag)
+            modifier = Modifier.fillMaxWidth().testTag(tag)
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, label) ->
@@ -970,4 +997,17 @@ private fun <T> FilterDropdown(
             }
         }
     }
+}
+
+/** One centred line that shrinks to an ellipsis rather than breaking a chip in two. */
+@Composable
+private fun ChipLabel(text: String) {
+    Text(
+        text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        fontSize = 12.sp,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }

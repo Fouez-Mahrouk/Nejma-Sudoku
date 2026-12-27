@@ -361,4 +361,11 @@
     <string name="language_reload_yes">Yes</string>
     <string name="full_screen_title">Full screen</string>
     <string name="full_screen_subtitle">Hide the notification bar; swipe down from the top to see it</string>
+    <string name="limit_mistakes_subtitle">When off, a puzzle solved with more than 3 mistakes earns half points</string>
+    <string name="chip_newest">Newest</string>
+    <string name="chip_oldest">Oldest</string>
+    <string name="chip_level">Level</string>
+    <string name="chip_status">Status</string>
+    <string name="chip_with_mistakes">With mistakes</string>
+    <string name="chip_with_hints">With hints</string>
 </resources>

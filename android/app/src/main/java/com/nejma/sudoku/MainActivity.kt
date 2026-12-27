@@ -376,6 +376,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                 MyPuzzlesScreen(
                     items = state.libraryEntries,
                     notedPuzzleIds = state.notes.keys,
+                gameResults = state.gameResults,
                     gameHistory = state.gameHistory,
                     undoEvent = state.undoDeleteEvent,
                     showMosaicBackground = state.settings.decorativeFrame,
