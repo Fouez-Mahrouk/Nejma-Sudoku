@@ -69,7 +69,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
+import com.nejma.sudoku.ui.components.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -166,13 +166,23 @@ fun MyPuzzlesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val dateFmt = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
-    var sortMode by remember { mutableStateOf(MyPuzzlesSort.DATE_NEWEST) }
-    var statusFilter by remember { mutableStateOf<GameStatus?>(null) }
-    var levelFilter by remember { mutableStateOf<String?>(null) }
-    var withNoteOnly by remember { mutableStateOf(false) }
-    var withMistakesOnly by remember { mutableStateOf(false) }
-    var withHintsOnly by remember { mutableStateOf(false) }
+    var sortMode by rememberSaveable { mutableStateOf(MyPuzzlesSort.DATE_NEWEST) }
+    var statusFilter by rememberSaveable { mutableStateOf<GameStatus?>(null) }
+    var levelFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var withNoteOnly by rememberSaveable { mutableStateOf(false) }
+    var withMistakesOnly by rememberSaveable { mutableStateOf(false) }
+    var withHintsOnly by rememberSaveable { mutableStateOf(false) }
     var expandedGroupKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Folders are closed without filters and open while one is applied
+    val hasFilter = statusFilter != null || levelFilter != null || withNoteOnly || withMistakesOnly || withHintsOnly
+    val filterKey = "$statusFilter|$levelFilter|$withNoteOnly|$withMistakesOnly|$withHintsOnly"
+    var appliedFilterKey by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(filterKey) {
+        if (filterKey != appliedFilterKey) {
+            appliedFilterKey = filterKey
+            expandedGroupKeys = if (hasFilter) LEVEL_GROUP_ORDER.map { it.name } + "UNRATED" else emptyList()
+        }
+    }
     var pendingResetItem by remember { mutableStateOf<LibraryPuzzle?>(null) }
     val unratedLabel = stringResource(R.string.my_puzzles_unrated)
 
@@ -422,7 +432,6 @@ fun MyPuzzlesScreen(
                     GameStatus.FINISHED to stringResource(R.string.my_puzzles_filter_finished)
                 )
                 // Two rows of three, all visible without scrolling
-                val allNoted = LEVEL_GROUP_ORDER.map { it.name } + "UNRATED"
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -442,8 +451,6 @@ fun MyPuzzlesScreen(
                             chipText = if (levelFilter == null) stringResource(R.string.chip_level) else null,
                             onSelect = { chosen ->
                                 levelFilter = chosen
-                                // Open the chosen level so its puzzles show straight away
-                                if (chosen != null) expandedGroupKeys = listOf(chosen)
                             }
                         )
                         FilterDropdown(
@@ -453,7 +460,6 @@ fun MyPuzzlesScreen(
                             chipText = if (statusFilter == null) stringResource(R.string.chip_status) else null,
                             onSelect = { chosen ->
                                 statusFilter = chosen
-                                if (chosen != null) expandedGroupKeys = allNoted
                             }
                         )
                     }
@@ -471,7 +477,6 @@ fun MyPuzzlesScreen(
                                         1 -> withMistakesOnly = !on
                                         else -> withHintsOnly = !on
                                     }
-                                    if (!on) expandedGroupKeys = allNoted
                                 },
                                 label = { ChipLabel(stringResource(label)) },
                                 colors = chipColors,
@@ -548,10 +553,11 @@ fun MyPuzzlesScreen(
                                     group = group,
                                     isExpanded = isExpanded,
                                     onToggle = {
-                                        expandedGroupKeys = if (isExpanded) {
-                                            expandedGroupKeys - group.key
-                                        } else {
-                                            expandedGroupKeys + group.key
+                                        expandedGroupKeys = when {
+                                            isExpanded -> expandedGroupKeys - group.key
+                                            hasFilter -> expandedGroupKeys + group.key
+                                            // Without a filter only one folder is open at a time
+                                            else -> listOf(group.key)
                                         }
                                     }
                                 )

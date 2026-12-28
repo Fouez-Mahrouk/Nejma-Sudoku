@@ -1,5 +1,7 @@
 package com.nejma.sudoku
 
+import com.nejma.sudoku.ui.screens.ImportExportDialog
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.nejma.sudoku.ui.components.applyFullScreen
 import com.nejma.sudoku.ui.components.safeTopPadding
 import com.nejma.sudoku.ui.components.ScrollBack
@@ -50,7 +52,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.nejma.sudoku.ui.components.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -116,6 +118,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: NejmaViewModel = viewModel()
+            val libraryState = rememberSaveableStateHolder()
             val state by vm.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(state.settings.fullScreen) {
                 fullScreen = state.settings.fullScreen
@@ -281,7 +284,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                         AppTab.WORKSHOP -> ScrollBack(onBack = { vm.selectTab(AppTab.COURTYARD) }) {
                             WorkshopScreen(
                                 settings = state.settings,
-                                showImportExport = state.showImportExportDialog,
+                                showImportExport = state.showImportExportDialog && !state.showMyPuzzles,
                                 importFeedback = state.importFeedback,
                                 isGradingImports = state.isGradingImports,
                                 importProgressDone = state.importProgressDone,
@@ -372,6 +375,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
             enter = if (state.reducedMotion) fadeIn(tween(0)) else fadeIn(tween(200)) + slideInVertically { it / 16 },
             exit = if (state.reducedMotion) fadeOut(tween(0)) else fadeOut(tween(160)) + slideOutVertically { it / 16 }
         ) {
+            libraryState.SaveableStateProvider("my_puzzles") {
             ScrollBack(onBack = { vm.openMyPuzzles(false) }, aboveSystemBar = true) {
                 MyPuzzlesScreen(
                     items = state.libraryEntries,
@@ -392,13 +396,26 @@ private fun NejmaRoot(vm: NejmaViewModel) {
                     onUndoDelete = vm::undoDeleteLibraryPuzzle,
                     onClearUndo = vm::clearUndoDeleteEvent,
                     onExported = {},
-                    onOpenImport = {
-                        vm.openMyPuzzles(false)
-                        vm.selectTab(AppTab.WORKSHOP)
-                        vm.openImportExport(true)
-                    }
+                    onOpenImport = { vm.openImportExport(true) }
                 )
             }
+            }
+        }
+
+        // Import opened from My Puzzles stays on top of My Puzzles
+        if (state.showMyPuzzles && state.showImportExportDialog && state.activeGame == null) {
+            ImportExportDialog(
+                initialExportText = state.lastExportText ?: vm.buildExportText(),
+                feedback = state.importFeedback,
+                isGradingImports = state.isGradingImports,
+                importProgressDone = state.importProgressDone,
+                importProgressTotal = state.importProgressTotal,
+                onValidate = vm::validateAndImport,
+                onImportUri = vm::importFromUri,
+                onPlayImported = vm::playImportedPuzzle,
+                onExportCopied = vm::markExported,
+                onDismiss = { vm.openImportExport(false) }
+            )
         }
 
         // Full-screen Daily Calendar overlay

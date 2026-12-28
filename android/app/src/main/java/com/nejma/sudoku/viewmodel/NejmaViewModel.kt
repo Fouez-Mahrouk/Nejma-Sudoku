@@ -622,7 +622,6 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun playLibraryPuzzle(item: LibraryPuzzle) {
-        _uiState.update { it.copy(showMyPuzzles = false) }
         // A daily keeps its own saved state, so it is opened the way the calendar opens it
         val dailyKey = item.puzzle.dailyDateKey
         if (dailyKey != null && _uiState.value.myPuzzles.none { it.id == item.id }) {
