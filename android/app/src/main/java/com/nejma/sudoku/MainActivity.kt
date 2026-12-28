@@ -118,7 +118,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: NejmaViewModel = viewModel()
-            val libraryState = rememberSaveableStateHolder()
             val state by vm.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(state.settings.fullScreen) {
                 fullScreen = state.settings.fullScreen
@@ -142,6 +141,7 @@ private fun NejmaRoot(vm: NejmaViewModel) {
     val colors = NejmaTheme.colors
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val libraryState = rememberSaveableStateHolder()
     var lastAcademyTrackName by rememberSaveable { mutableStateOf<String?>(null) }
     val lastAcademyTrack = lastAcademyTrackName?.let { runCatching { AcademyTrack.valueOf(it) }.getOrNull() }
     var regularAcademyScroll by rememberSaveable { mutableIntStateOf(0) }
@@ -610,4 +610,4 @@ private fun SurpriseMeDialog(
             }
         }
     )
-}
+}   
