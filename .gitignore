@@ -18,3 +18,4 @@ local.properties
 .android-preview/
 *.jks
 *.keystore   
+!android/debug.keystore   

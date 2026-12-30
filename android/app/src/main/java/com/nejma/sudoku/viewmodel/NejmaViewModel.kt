@@ -951,6 +951,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
     fun togglePause() {
         _uiState.update { st ->
             val g = st.activeGame ?: return@update st
+            if (g.isFinished) return@update st
             st.copy(activeGame = g.copy(isPaused = !g.isPaused))
         }
     }
@@ -1787,11 +1788,19 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
             if (p.dailyDateKey !in prof.wallTiles) {
                 store.clearDailyGame(p.dailyDateKey)
             }
+            persistHistoryEntry(finishedGame, status = GameStatus.FINISHED, flush = false)
             store.saveActiveGame(null)
         } else {
             persistGameSnapshot(finishedGame, completed = true, historyStatus = terminalStatus)
             store.saveActiveGame(null)
         }
+
+        val history = store.loadGameHistory()
+        val remaining = history.filterNot {
+            it.id != finishedGame.historyId && it.puzzle.id == p.id && it.status == GameStatus.IN_PROGRESS
+        }
+        if (remaining.size != history.size) store.saveGameHistory(remaining)
+        _uiState.update { it.copy(gameHistory = remaining) }
 
         val summary = WinSummary(
             puzzle = p,
@@ -1876,7 +1885,8 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         if (g.puzzle.dailyDateKey != null && !g.isNoRewardReplay) {
             store.saveDailyGame(g.puzzle.dailyDateKey, snap)
         }
-        if (!completed) {
+        val lost = isOutOfMistakes(_uiState.value, g)
+        if (!completed && !lost) {
             store.saveActiveGame(snap)
         } else {
             store.saveActiveGame(null)
@@ -1896,7 +1906,7 @@ class NejmaViewModel(application: Application) : AndroidViewModel(application) {
         val updatedHistory = store.loadGameHistory()
         _uiState.update { st ->
             st.copy(
-                savedContinueGame = if (completed) null else snap,
+                savedContinueGame = if (completed || lost) null else snap,
                 gameHistory = updatedHistory,
                 todayDailyProgress = if (g.puzzle.dailyDateKey == st.todayDateKey) snap.progressFraction else st.todayDailyProgress
             )

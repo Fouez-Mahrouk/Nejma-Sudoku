@@ -1,14 +1,18 @@
 package com.nejma.sudoku.ui.screens
 
-import android.app.Activity
+import com.nejma.sudoku.data.NejmaStore
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import android.content.Intent
 import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import com.nejma.sudoku.ui.components.Text
 import androidx.compose.material3.TextButton
@@ -35,32 +39,51 @@ fun KeepLeftToRight(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
+/** Closes the app and opens it again, so right-to-left and left-to-right are rebuilt cleanly. */
+private fun restartApp(context: Context) {
+    NejmaStore.flushToDisk(context)
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    context.startActivity(Intent.makeRestartActivityTask(launch.component))
+    Runtime.getRuntime().exit(0)
 }
 
-/** Language chips with a "reload the app?" confirmation. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Language menu with a "restart the app?" confirmation. */
 @Composable
 fun LanguageSetting() {
     val context = LocalContext.current
     val colors = NejmaTheme.colors
     val current = AppLanguage.get(context)
+    var menuOpen by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<String?>(null) }
     val systemLabel = stringResource(R.string.language_system)
+    val currentLabel = AppLanguage.CHOICES.firstOrNull { it.first == current }?.second ?: systemLabel
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.language_title), style = MaterialTheme.typography.labelLarge, color = colors.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppLanguage.CHOICES.forEach { (tag, ownName) ->
-                FilterChip(
-                    selected = tag == current,
-                    onClick = { if (tag != current) pending = tag },
-                    label = { Text(ownName ?: systemLabel) },
-                    modifier = Modifier.testTag("language_chip_$tag")
-                )
+        Box {
+            OutlinedButton(
+                onClick = { menuOpen = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("language_menu")
+            ) {
+                Text(currentLabel + "  \u25BE", color = colors.text)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                // Each language is written in its own script, so it can be found from any language
+                AppLanguage.CHOICES.forEach { (tag, ownName) ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                ownName ?: systemLabel,
+                                fontWeight = if (tag == current) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            if (tag != current) pending = tag
+                        },
+                        modifier = Modifier.testTag("language_item_$tag")
+                    )
+                }
             }
         }
     }
@@ -75,7 +98,7 @@ fun LanguageSetting() {
                 TextButton(onClick = {
                     pending = null
                     AppLanguage.set(context, tag)
-                    context.findActivity()?.recreate()
+                    restartApp(context)
                 }) { Text(stringResource(R.string.language_reload_yes), color = colors.accent) }
             },
             dismissButton = {

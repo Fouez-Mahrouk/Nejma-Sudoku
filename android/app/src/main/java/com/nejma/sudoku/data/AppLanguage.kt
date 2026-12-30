@@ -28,13 +28,20 @@ object AppLanguage {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, tag).commit()
     }
 
-    /** Returns a context that reads strings in the chosen language. */
+    private val SUPPORTED: Set<String> = CHOICES.map { it.first }.filter { it != SYSTEM }.toSet()
+
+    /** The phone's main language when the app has it, otherwise English. */
+    fun resolve(choice: String, phoneLanguage: String): String = when {
+        choice != SYSTEM && choice in SUPPORTED -> choice
+        phoneLanguage in SUPPORTED -> phoneLanguage
+        else -> "en"
+    }
+
+    /** Returns a context that reads strings in the language to use. */
     fun wrap(base: Context): Context {
-        val tag = get(base)
-        if (tag == SYSTEM) {
-            Locale.setDefault(Resources.getSystem().configuration.locales[0])
-            return base
-        }
+        val phone = Resources.getSystem().configuration.locales[0]
+        // One decision drives both the string files and the text translated in code
+        val tag = resolve(get(base), phone.language)
         // Algerian Arabic keeps the digits 0-9, as used in Algeria
         val locale = Locale.forLanguageTag(if (tag == "ar") "ar-DZ" else tag)
         Locale.setDefault(locale)

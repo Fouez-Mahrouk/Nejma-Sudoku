@@ -295,8 +295,8 @@
     <string name="my_puzzles_filter_with_note">بملاحظة</string>
     <string name="language_title">اللغة</string>
     <string name="language_system">لغة الهاتف</string>
-    <string name="language_reload_title">إعادة تحميل التطبيق؟</string>
-    <string name="language_reload_body">سيُعاد تحميل التطبيق لتغيير اللغة. يبقى تقدمك محفوظًا.</string>
+    <string name="language_reload_title">إعادة تشغيل التطبيق؟</string>
+    <string name="language_reload_body">سيُعاد تشغيل التطبيق لتغيير اللغة. يبقى تقدمك محفوظًا.</string>
     <string name="language_reload_yes">نعم</string>
     <plurals name="streak_days">
         <item quantity="zero">أيام</item>

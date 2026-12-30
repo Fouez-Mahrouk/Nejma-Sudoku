@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.decorView.layoutDirection = resources.configuration.layoutDirection
         enableEdgeToEdge()
         setContent {
             val vm: NejmaViewModel = viewModel()

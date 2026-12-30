@@ -1,5 +1,6 @@
 package com.nejma.sudoku.ui.screens
 
+import com.nejma.sudoku.ui.components.Translator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -290,7 +291,7 @@ fun LessonDetailView(
                                     tryFeedback = tryRightSquareMsg
                                 }
                             } else {
-                                tryFeedback = tryWrongSquareFmt.format(task.hintText)
+                                tryFeedback = tryWrongSquareFmt.format(Translator.translate(task.hintText))
                             }
                         },
                         modifier = Modifier
@@ -374,7 +375,7 @@ fun LessonDetailView(
                                                         tryFeedback = task.successText
                                                         onUpdateState(LessonMasteryState.PRACTICED)
                                                     } else {
-                                                        tryFeedback = tryWrongDigitFmt.format(d.toString(), task.hintText)
+                                                        tryFeedback = tryWrongDigitFmt.format(d.toString(), Translator.translate(task.hintText))
                                                     }
                                                 },
                                                 modifier = Modifier
@@ -413,7 +414,7 @@ fun LessonDetailView(
                                     }
                                 } else if (tryShowHint && !trySolved) {
                                     Text(
-                                        text = stringResource(R.string.try_hint_prefix, task.hintText),
+                                        text = stringResource(R.string.try_hint_prefix, Translator.translate(task.hintText)),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -468,7 +469,7 @@ fun LessonDetailView(
                                     Text(
                                         text = stringResource(
                                             if (correct) R.string.quiz_mastered_feedback else R.string.quiz_retry_feedback,
-                                            q.explanation
+                                            Translator.translate(q.explanation)
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (correct) colors.cobalt else colors.error

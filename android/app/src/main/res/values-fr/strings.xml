@@ -295,8 +295,8 @@
     <string name="my_puzzles_filter_with_note">Avec note</string>
     <string name="language_title">Langue</string>
     <string name="language_system">Langue du téléphone</string>
-    <string name="language_reload_title">Recharger l’application ?</string>
-    <string name="language_reload_body">L’application se recharge pour changer de langue. Votre progression est conservée.</string>
+    <string name="language_reload_title">Redémarrer l’application ?</string>
+    <string name="language_reload_body">L’application redémarre pour changer de langue. Votre progression est conservée.</string>
     <string name="language_reload_yes">Oui</string>
     <plurals name="streak_days">
         <item quantity="one">jour</item>

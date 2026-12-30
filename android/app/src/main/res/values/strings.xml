@@ -356,8 +356,8 @@
     <string name="my_puzzles_filter_with_note">With note</string>
     <string name="language_title">Language</string>
     <string name="language_system">Phone language</string>
-    <string name="language_reload_title">Reload the app?</string>
-    <string name="language_reload_body">The app reloads to change language. Your progress is kept.</string>
+    <string name="language_reload_title">Restart the app?</string>
+    <string name="language_reload_body">The app restarts to change language. Your progress is kept.</string>
     <string name="language_reload_yes">Yes</string>
     <string name="full_screen_title">Full screen</string>
     <string name="full_screen_subtitle">Hide the notification bar; swipe down from the top to see it</string>

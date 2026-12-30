@@ -234,6 +234,8 @@ fun GameScreen(
     }
     val outOfMistakes = settings.limitMistakes && game.mistakes >= 3
     val controlsEnabled = !game.isPaused && !outOfMistakes
+    // A finished board is never "paused": it shows the solved grid and only offers Replay
+    val showPaused = game.isPaused && !game.isFinished
     val selectedCage = remember(game.selectedCell, game.puzzle.cages) {
         KillerEngine.cageAt(game.puzzle.cages, game.selectedCell)
     }
@@ -356,11 +358,12 @@ fun GameScreen(
 
                     IconButton(
                         onClick = onTogglePause,
+                        enabled = !game.isFinished,
                         modifier = Modifier.testTag("pause_button")
                     ) {
                         Icon(
-                            imageVector = if (game.isPaused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-                            contentDescription = stringResource(if (game.isPaused) R.string.cd_resume else R.string.cd_pause),
+                            imageVector = if (showPaused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                            contentDescription = stringResource(if (showPaused) R.string.cd_resume else R.string.cd_pause),
                             tint = colors.text
                         )
                     }
@@ -523,16 +526,16 @@ fun GameScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         SudokuBoard(
-                            values = if (game.isPaused) IntArray(81) else game.values,
-                            givens = if (game.isPaused) IntArray(81) else game.puzzle.givens,
-                            notes = if (game.isPaused) Array(81) { 0 } else game.notes,
-                            cages = if (game.isPaused) emptyList() else game.puzzle.cages,
+                            values = if (showPaused) IntArray(81) else game.values,
+                            givens = if (showPaused) IntArray(81) else game.puzzle.givens,
+                            notes = if (showPaused) Array(81) { 0 } else game.notes,
+                            cages = if (showPaused) emptyList() else game.puzzle.cages,
                             selectedCell = game.selectedCell,
-                            conflicts = if (game.isPaused) emptySet() else game.conflicts,
-                            invalidCageCells = if (game.isPaused) emptySet() else game.invalidCageCells,
-                            gentleMismatchCell = if (game.isPaused) null else game.gentleMismatchCell,
-                            activeHint = if (game.isPaused) null else game.activeHint,
-                            hintLevel = if (game.isPaused) 0 else game.hintLevel,
+                            conflicts = if (showPaused) emptySet() else game.conflicts,
+                            invalidCageCells = if (showPaused) emptySet() else game.invalidCageCells,
+                            gentleMismatchCell = if (showPaused) null else game.gentleMismatchCell,
+                            activeHint = if (showPaused) null else game.activeHint,
+                            hintLevel = if (showPaused) 0 else game.hintLevel,
                             rippleEvent = game.rippleEvent,
                             reducedMotion = reducedMotion,
                             highlightFilledMatches = settings.highlightFilledMatches,
@@ -559,7 +562,7 @@ fun GameScreen(
                     if (
                         settings.inputMethod == InputMethod.POPUP &&
                         activePopupCell != null &&
-                        !game.isPaused &&
+                        !showPaused &&
                         !game.isFinished &&
                         !outOfMistakes &&
                         boardBoxSize.width > 0 &&
@@ -657,7 +660,7 @@ fun GameScreen(
                     }
 
                     // Calm Pause curtain overlay
-                    if (game.isPaused) {
+                    if (showPaused) {
                         Surface(
                             color = colors.card.copy(alpha = 0.94f),
                             shape = RoundedCornerShape(10.dp),
@@ -688,7 +691,7 @@ fun GameScreen(
             }
 
             // Selected Killer cage summary strip (shown only in Killer mode when a cage is active)
-            if (game.puzzle.mode == GameMode.KILLER && selectedCage != null && !game.isPaused) {
+            if (game.puzzle.mode == GameMode.KILLER && selectedCage != null && !showPaused) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     onClick = { onCombosToggle(true) },
@@ -1070,7 +1073,7 @@ fun GameScreen(
         }
 
         // 3-Level Hint Bottom Sheet
-        if (settings.allowHints && game.activeHint != null && game.hintLevel > 0 && !game.isPaused && !outOfMistakes) {
+        if (settings.allowHints && game.activeHint != null && game.hintLevel > 0 && !showPaused && !outOfMistakes) {
             HintBottomSheet(
                 hint = game.activeHint,
                 level = game.hintLevel,
@@ -1082,7 +1085,7 @@ fun GameScreen(
         }
 
         // Killer Combos Helper Bottom Sheet
-        if (game.showCombosSheet && selectedCage != null && !game.isPaused) {
+        if (game.showCombosSheet && selectedCage != null && !showPaused) {
             KillerCombosSheet(
                 cage = selectedCage,
                 values = game.values,

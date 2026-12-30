@@ -23,7 +23,6 @@ class NejmaStore(context: Context) {
     private var historyCache: MutableList<GameHistoryEntry>? = null
     /** Bumped on every history change so an older queued write can never overwrite a newer one. */
     private var historyGeneration = 0L
-    private val historyWriter = Executors.newSingleThreadExecutor()
 
     /** Keeps the first unreadable copy of a value, so a later save cannot destroy it for good. */
     private fun keepDamagedCopy(key: String, raw: String) {
@@ -863,6 +862,14 @@ class NejmaStore(context: Context) {
     }
 
     companion object {
+        private val historyWriter = Executors.newSingleThreadExecutor()
+
+        /** Puts every pending save on disk. Call before the app restarts itself. */
+        fun flushToDisk(context: Context) {
+            historyWriter.submit {}.get()
+            context.getSharedPreferences("nejma_storage_v1", Context.MODE_PRIVATE).edit().commit()
+        }
+
         private const val KEY_SETTINGS = "settings"
         private const val KEY_PROFILE = "profile"
         private const val KEY_ACTIVE_GAME = "active_game"
