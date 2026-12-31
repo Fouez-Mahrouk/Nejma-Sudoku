@@ -1,7 +1,7 @@
 package com.nejma.sudoku.ui.components
 
 /** English text written in the code, with its French, Spanish and Arabic versions. {n} marks a variable part. */
-internal val TRANSLATIONS: List<Array<String>> by lazy { part1() + part2() + academyLessons1to3() + academyLessons4to12() + academyLessons13to21() }
+internal val TRANSLATIONS: List<Array<String>> by lazy { part1() + part2() + academyLessons1to3() + academyLessons4to12() + academyLessons13to21() + academyRest1() + academyRest2() + academyRest3() + academyExtras() }
 
 /** Names that may appear inside a longer sentence. */
 internal val FRAGMENTS: List<String> = listOf(
