@@ -1,3 +1,13 @@
+<h1 align="center">Nejma Sudoku for Android</h1>
+
+<p align="center">
+  <img src="docs/banner.png" alt="Nejma-Sudoku" width="100%">
+</p>
+<p align="center">
+Offline, ad-free sudoku game, smart AI and a high-contrast theme.
+</p>
+
+
 <div align="center">
 
 # ✴ Nejma Sudoku
