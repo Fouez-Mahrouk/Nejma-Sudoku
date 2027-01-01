@@ -1,5 +1,3 @@
-<h1 align="center">Nejma Sudoku for Android</h1>
-
 <p align="center">
   <img src="docs/banner.png" alt="Nejma-Sudoku" width="100%">
 </p>
