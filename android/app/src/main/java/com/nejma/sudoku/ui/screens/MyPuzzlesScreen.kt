@@ -428,8 +428,7 @@ fun MyPuzzlesScreen(
                     null to stringResource(R.string.my_puzzles_all_statuses),
                     GameStatus.SOLVED to stringResource(R.string.my_puzzles_filter_solved),
                     GameStatus.UNSOLVED to stringResource(R.string.my_puzzles_filter_unsolved),
-                    GameStatus.IN_PROGRESS to stringResource(R.string.my_puzzles_filter_in_progress),
-                    GameStatus.FINISHED to stringResource(R.string.my_puzzles_filter_finished)
+                    GameStatus.IN_PROGRESS to stringResource(R.string.my_puzzles_filter_in_progress)
                 )
                 // Two rows of three, all visible without scrolling
                 Column(

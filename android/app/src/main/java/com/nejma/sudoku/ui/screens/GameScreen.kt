@@ -451,6 +451,12 @@ fun GameScreen(
             } else {
                 game.lastCompletedUnitLabel.orEmpty()
             }
+            // Killer: the selected cage is summarised on the same free line, at no extra height
+            val cage = if (game.puzzle.mode == GameMode.KILLER && !showPaused) selectedCage else null
+            val cageText = cage?.let {
+                val placed = it.cells.map { c -> game.values[c] }.filter { v -> v in 1..9 }.toSet()
+                stringResource(R.string.killer_cage_banner, it.sum, it.cells.size, KillerEngine.getCombos(it.sum, it.cells.size, placed).size)
+            }
             // The note button sits under the overflow menu without taking any height from the board or pad
             Box(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -487,6 +493,17 @@ fun GameScreen(
                             .height(20.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        if (!(showNote && noteText.isNotEmpty()) && cageText != null) {
+                            Text(
+                                text = cageText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.cobalt,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clickable { onCombosToggle(true) }
+                                    .testTag("killer_combos_banner")
+                            )
+                        }
                         if (showNote && noteText.isNotEmpty()) {
                             Text(
                                 text = noteText,
@@ -496,6 +513,25 @@ fun GameScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                if (cage != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .size(width = 48.dp, height = 44.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconButton(
+                            onClick = { onCombosToggle(true) },
+                            modifier = Modifier.testTag("killer_combos_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Calculate,
+                                contentDescription = stringResource(R.string.cd_open_cage_combos),
+                                tint = colors.cobalt
                             )
                         }
                     }
@@ -690,41 +726,6 @@ fun GameScreen(
                 }
             }
 
-            // Selected Killer cage summary strip (shown only in Killer mode when a cage is active)
-            if (game.puzzle.mode == GameMode.KILLER && selectedCage != null && !showPaused) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    onClick = { onCombosToggle(true) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.card,
-                    border = BorderStroke(1.dp, colors.cobalt.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("killer_combos_banner")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        val placed = selectedCage.cells.map { game.values[it] }.filter { it in 1..9 }.toSet()
-                        val combos = KillerEngine.getCombos(selectedCage.sum, selectedCage.cells.size, placed)
-                        Text(
-                            text = stringResource(R.string.killer_cage_banner, selectedCage.sum, selectedCage.cells.size, combos.size),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.text,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.Outlined.Calculate,
-                            contentDescription = stringResource(R.string.cd_open_cage_combos),
-                            tint = colors.cobalt,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(4.dp))
 
             // Two-column area under the board:
@@ -819,7 +820,7 @@ fun GameScreen(
                             tag = "undo_button",
                             onClick = onUndo,
                             compactInColumn = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().weight(1f)
                         )
                         GameActionChip(
                             icon = Icons.AutoMirrored.Filled.Redo,
@@ -829,7 +830,7 @@ fun GameScreen(
                             tag = "redo_button",
                             onClick = onRedo,
                             compactInColumn = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().weight(1f)
                         )
                         GameActionChip(
                             icon = Icons.AutoMirrored.Outlined.Backspace,
@@ -839,9 +840,9 @@ fun GameScreen(
                             tag = "erase_button",
                             onClick = onErase,
                             compactInColumn = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().weight(1f)
                         )
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
                             GameActionChip(
                                 icon = Icons.Outlined.Edit,
                                 label = stringResource(if (game.notesMode) R.string.notes_on_label else R.string.notes_label),
@@ -891,7 +892,7 @@ fun GameScreen(
                                 tag = "hint_button",
                                 onClick = onHintClick,
                                 compactInColumn = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().weight(1f)
                             )
                         }
                     }

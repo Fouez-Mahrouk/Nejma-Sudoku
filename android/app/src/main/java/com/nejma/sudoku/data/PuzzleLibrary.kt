@@ -101,6 +101,9 @@ object PuzzleLibrary {
             val statusOk = when (status) {
                 null -> true
                 GameStatus.SOLVED -> row.status == GameStatus.SOLVED || row.solvedBefore
+                // Revealed with Solve, or lost on mistakes: still not solved by the player
+                GameStatus.UNSOLVED -> !row.solvedBefore &&
+                    (row.status == GameStatus.UNSOLVED || row.status == GameStatus.FINISHED)
                 else -> row.status == status
             }
             val rowLevel = if (row.item.puzzle.isUnrated) UNRATED_KEY else row.item.puzzle.difficulty.name
