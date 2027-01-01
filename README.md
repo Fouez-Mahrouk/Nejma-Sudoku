@@ -5,7 +5,6 @@
 Offline, ad-free sudoku game, smart AI and a high-contrast theme.
 </p>
 
-
 <div align="center">
 
 # ✴ Nejma Sudoku
@@ -177,8 +176,8 @@ Menus live in `res/values-*/strings.xml`. Text built in code and the lessons liv
 
 ## Credits and license
 
-Made by **Fouez Mahrouk**. Fonts (Fraunces, Figtree, Noto Sans) are under the SIL Open Font License.
+Made by [Fouez Mahrouk](https://github.com/Fouez-Mahrouk). Fonts (Fraunces, Figtree, Noto Sans) are under the SIL Open Font License.
 
 Nejma Sudoku is free software under the [GNU General Public License v3.0](LICENSE).
 
-See also: **Dominoes**, by the same author.
+See also: [Dominoes](https://github.com/Fouez-Mahrouk/Dominoes), by the same author.
